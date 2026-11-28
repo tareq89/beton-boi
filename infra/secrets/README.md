@@ -30,6 +30,47 @@ Paths and switches the deploy sets itself are not in any example (`EDGE_DIR`, `R
 `BESZEL_KEY` is in both `edge.example.env` (the agent in `compose.edge.yml`) and `ops.example.env`
 (the hub); it is the same public value.
 
+### Filling `edge.enc.env` and `ops.enc.env` (tunnel mode)
+
+Open each file with `sops infra/secrets/edge.enc.env` (an editor opens on the decrypted text; saving
+re-encrypts it). Fill only what your setup uses:
+
+| Key | File | What to put | Example | Needed? |
+| --- | --- | --- | --- | --- |
+| `BESZEL_KEY` | `edge` **and** `ops` (same value) | Public key from the Beszel hub: **Add system → "Public Key" → copy** | `ssh-ed25519 AAAAC3Nz...` | Yes. Empty means the `beszel-agent` container restarts in a loop |
+| `ROOT_DOMAIN` | `edge` | The apex your school sites hang under, same as `LANDING_DOMAIN`. `biddaloy-doctor` checks school sites against it | `schoolmanagerp.com` | Yes |
+| `STAGING_SITE_HOSTS` | `edge` | Staging school-site hostnames, space separated, lower-case, **no quotes** | `model-school-staging.schoolmanagerp.com` | Only if a staging school site exists. Otherwise **leave the key out** (sops keeps an empty value as plain text and CI refuses it, #4013) |
+| `LETSENCRYPT_EMAIL` | `edge` | Contact address for Let's Encrypt | `ops@school.example` | **No.** Direct mode only; yours is `EDGE_MODE=tunnel` |
+| `BASIC_AUTH_HTPASSWD` | `edge` | Backup login for staging/ops hosts: `htpasswd -nB <user>` | `admin:$2y$05$...` | **No** if Cloudflare Access protects staging/ops (`CF_ACCESS_AUD_*`) |
+| `LANDING_VERSION` | `edge` | Nothing. The deploy fills it in | | No |
+
+Random passwords and secrets: `openssl rand -hex 32` (hex only, see step 4 above).
+
+```mermaid
+flowchart LR
+  A["Beszel hub<br/>Add system"] -->|copy Public Key| B["sops ops.enc.env<br/>BESZEL_KEY=..."]
+  A -->|same value| C["sops edge.enc.env<br/>BESZEL_KEY=..."]
+  B --> D["commit + push"]
+  C --> D
+  D --> E["biddaloy-deploy ops sha<br/>biddaloy-deploy edge sha"]
+  E --> F["beszel-agent connects,<br/>crash loop ends"]
+```
+
+Worked example. You copied the key from Beszel, and you have no staging school site yet:
+
+```bash
+sops infra/secrets/ops.enc.env     # add:  BESZEL_KEY=ssh-ed25519 AAAAC3Nz...
+sops infra/secrets/edge.enc.env    # add:  BESZEL_KEY=ssh-ed25519 AAAAC3Nz...  (identical)
+                                   #       ROOT_DOMAIN=schoolmanagerp.com
+                                   #       (no STAGING_SITE_HOSTS line at all)
+git add infra/secrets && git commit -m "secrets: Beszel key, root domain" && git push
+# then deploy ops and edge at that new commit (biddaloy-deploy), see docs/architecture/12-operations.md
+```
+
+Later, when `model-school-staging` exists, add `STAGING_SITE_HOSTS=model-school-staging.schoolmanagerp.com`
+to `edge.enc.env`, and add that host to the Cloudflare Access `Staging` app
+([25-cloudflare.md](../../docs/architecture/25-cloudflare.md)).
+
 ### Check a file before it ships
 
 ```bash
