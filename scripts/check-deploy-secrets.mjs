@@ -55,10 +55,13 @@ for (const st of stacks) {
     bad++;
     continue;
   }
-  // Like preflight: any EDGE_MODE other than `direct` (or none) is tunnel.
-  const modeKeys = st !== 'edge' ? [] : env.EDGE_MODE === 'direct' ? ['BASIC_AUTH_HTPASSWD', 'LETSENCRYPT_EMAIL'] : e.edge_tunnel_keys;
+  // Like preflight: no EDGE_MODE means tunnel; an explicit value must be tunnel or direct.
+  const mode = String(env.EDGE_MODE ?? '').trim() || 'tunnel';
+  const badMode = st === 'edge' && !['tunnel', 'direct'].includes(mode);
+  const modeKeys = st !== 'edge' ? [] : mode === 'direct' ? ['BASIC_AUTH_HTPASSWD', 'LETSENCRYPT_EMAIL'] : e.edge_tunnel_keys;
   const missing = [...new Set([...required[st], ...modeKeys])].filter((k) => !String(env[k] ?? '').trim());
+  if (badMode) console.log(`${st}: EDGE_MODE must be tunnel or direct`);
   console.log(`${st}: ${missing.length ? 'MISSING ' + missing.join(' ') : 'ok'}`);
-  bad += missing.length;
+  bad += missing.length + (badMode ? 1 : 0);
 }
 process.exit(bad ? 1 : 0);
