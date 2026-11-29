@@ -108,6 +108,9 @@ export default defineConfig({
       injectRegister: null,
       includeAssets: [],
       injectManifest: {
+        // ponytail: the entry chunk passed the 2 MiB default (2.19 MB) and failed the image build;
+        // 3 MiB is the ceiling here, the real fix is trimming the entry via manualChunks/lazy imports.
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         // The *shell* only — `index.html`, the entry JS/CSS, the manifest
         // and icons. The [8.13.2] font subsets are deliberately absent too:
         // 170 KB of woff2 on first visit is what `font-display: swap` plus

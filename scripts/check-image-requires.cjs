@@ -34,7 +34,7 @@ function check(file) {
   const src = fs.readFileSync(file, 'utf8');
   // CommonJS require("x"); in an ES module (.mjs) also `from "x"` / `import "x"`.
   const re = file.endsWith('.mjs')
-    ? /(?:require\(|\bfrom\s*|\bimport\s*\(?\s*)["']([^"'./$][^"']*)["']/g
+    ? /(?:require\(|\bfrom\s*|\bimport\s*\(?\s*)["']([a-zA-Z@][^"']*)["']/g
     : /require\("([^"./][^"]*)"\)/g;
   for (const m of src.matchAll(re)) {
     const spec = m[1];
