@@ -25,15 +25,17 @@ const e = vars('Check the edge settings');
 const expectKeys = ['smoke_keys', 'staging_smoke_keys', 'cockpit_keys', 'required_by_stack'];
 for (const k of expectKeys) if (!s[k]) throw new Error(`preflight.yml: ${k} missing`);
 const tmpl = s.required_by_stack;
-if (!/smoke_keys \+ staging_smoke_keys \+ cockpit_keys/.test(tmpl.staging) || !/smoke_keys \+ cockpit_keys/.test(tmpl.prod)) {
-  throw new Error('preflight.yml required_by_stack changed shape: update scripts/check-deploy-secrets.mjs');
-}
+// Whole-expression match: an extra term (e.g. `+ extra_keys`) would be silently ignored below.
+const shapeOk =
+  /^\{\{ smoke_keys \+ cockpit_keys \+ \['ROOT_DOMAIN'\] \}\}$/.test(tmpl.prod.trim()) &&
+  /^\{\{ smoke_keys \+ staging_smoke_keys \+ cockpit_keys \+ \['BACKUP_AGE_PRIVATE_KEY', 'ROOT_DOMAIN'\] \}\}$/.test(tmpl.staging.trim());
+if (!shapeOk) throw new Error('preflight.yml required_by_stack changed shape: update scripts/check-deploy-secrets.mjs');
 const lit = (str) => [...str.matchAll(/'([A-Z0-9_]+)'/g)].map((m) => m[1]);
 const required = {
   prod: [...s.smoke_keys, ...s.cockpit_keys, ...lit(tmpl.prod)],
   staging: [...s.smoke_keys, ...s.staging_smoke_keys, ...s.cockpit_keys, ...lit(tmpl.staging)],
   demo: tmpl.demo,
-  edge: [...e.edge_domain_keys, ...e.edge_tunnel_keys, 'EDGE_MODE', 'GHCR_PULL_USER', 'GHCR_PULL_TOKEN'],
+  edge: [...e.edge_domain_keys, 'GHCR_PULL_USER', 'GHCR_PULL_TOKEN'],
   ops: tmpl.ops,
 };
 // `${VAR:?}` in compose stops `docker compose`. Deploy-derived values are written by the deploy.
@@ -53,7 +55,9 @@ for (const st of stacks) {
     bad++;
     continue;
   }
-  const missing = [...new Set(required[st])].filter((k) => !String(env[k] ?? '').trim());
+  // Like preflight: any EDGE_MODE other than `direct` (or none) is tunnel.
+  const modeKeys = st !== 'edge' ? [] : env.EDGE_MODE === 'direct' ? ['BASIC_AUTH_HTPASSWD', 'LETSENCRYPT_EMAIL'] : e.edge_tunnel_keys;
+  const missing = [...new Set([...required[st], ...modeKeys])].filter((k) => !String(env[k] ?? '').trim());
   console.log(`${st}: ${missing.length ? 'MISSING ' + missing.join(' ') : 'ok'}`);
   bad += missing.length;
 }
