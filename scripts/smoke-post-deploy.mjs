@@ -175,14 +175,33 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
 
   if ((await check('GET', '/api/health', '')) === null) return done();
 
-  // [60.1761] Edge nginx serves the disclosure contact (RFC 9116) on every host.
-  if (
-    (await check('GET', '/.well-known/security.txt', '', {
-      text: true,
-      ok: (t) => typeof t === 'string' && t.startsWith('Contact:'),
-    })) === null
-  )
-    return done();
+  // [60.1761] Edge nginx serves the disclosure contact (RFC 9116) on every host. The app container
+  // does not (it answers the SPA page), so ask nginx: SMOKE_FENCE_ORIGIN with the app Host header.
+  const edgeOrigin = env.SMOKE_FENCE_ORIGIN?.replace(/\/+$/, '');
+  if (!edgeOrigin || !env.SMOKE_APP_DOMAIN) {
+    out('security.txt: skipped: SMOKE_FENCE_ORIGIN or SMOKE_APP_DOMAIN not set (the app does not serve it)');
+  } else {
+    let status = 'network error';
+    let good = false;
+    try {
+      const res = await fetch(`${edgeOrigin}/.well-known/security.txt`, {
+        method: 'GET',
+        headers: { Host: env.SMOKE_APP_DOMAIN },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10_000),
+      });
+      status = String(res.status);
+      good = res.status === 200 && (await res.text()).startsWith('Contact:');
+    } catch (e) {
+      status = e?.name === 'TimeoutError' ? 'timeout' : 'network error';
+    }
+    out(`${good ? 'PASS' : 'FAIL'}  GET  /.well-known/security.txt  ${status}`);
+    if (good) result.passed++;
+    else {
+      result.failed++;
+      return done();
+    }
+  }
 
   const sessions = {};
   for (const [key, role] of ACCOUNTS) {
