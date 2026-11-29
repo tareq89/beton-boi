@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EICAR,
   exitCode,
+  hostFetch,
   hasFreshMessage,
   inboxSearchUrl,
   inboxSmsSearchUrl,
@@ -811,5 +812,36 @@ describe('smoke-post-deploy', () => {
       const r = await go({});
       expect(money(r).join('\n')).not.toMatch(/smoke-bogus|SECRET|tok-/);
     });
+  });
+});
+
+describe('hostFetch', () => {
+  it('sends the Host header it was given', async () => {
+    const { createServer } = await import('node:http');
+    const srv = createServer((req, res) => res.end(`Contact: ${req.headers.host}`));
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const res = await hostFetch(`http://127.0.0.1:${srv.address().port}/x`, {
+        method: 'GET',
+        headers: { Host: 'app.x.test' },
+      });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('Contact: app.x.test');
+    } finally {
+      srv.close();
+    }
+  });
+
+  it('reports a closed socket with cause.code, as fetch does', async () => {
+    const { createServer } = await import('node:http');
+    const srv = createServer((req) => req.socket.destroy());
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      await expect(
+        hostFetch(`http://127.0.0.1:${srv.address().port}/x`, { headers: { Host: 'a.test' } }),
+      ).rejects.toMatchObject({ cause: { code: 'ECONNRESET' } });
+    } finally {
+      srv.close();
+    }
   });
 });

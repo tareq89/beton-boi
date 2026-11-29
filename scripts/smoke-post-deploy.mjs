@@ -24,7 +24,39 @@
  * document and expects 422 FILE_HARMFUL, so the real clamd is proven (Epic 60 D25, #4004).
  */
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * fetch, except a request with a custom Host header goes over node:http. Node's fetch (undici)
+ * drops that header, so nginx saw `Host: nginx`, matched no server and closed the socket (444).
+ * Errors carry `cause.code` like fetch's, which the fence checks read.
+ */
+export function hostFetch(url, init = {}) {
+  const headers = init.headers ?? {};
+  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'host')) return fetch(url, init);
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method: init.method ?? 'GET', headers, signal: init.signal }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('error', (e) => reject(Object.assign(new Error('fetch failed'), { cause: e })));
+      res.on('end', () => {
+        const text = () => Buffer.concat(chunks).toString('utf8');
+        resolve({
+          status: res.statusCode,
+          text: async () => text(),
+          json: async () => JSON.parse(text()),
+          body: { cancel() {} },
+        });
+      });
+    });
+    req.on('error', (e) =>
+      reject(e.name === 'AbortError' ? Object.assign(new Error('timeout'), { name: 'TimeoutError' }) : Object.assign(new Error('fetch failed'), { cause: e })),
+    );
+    if (init.body) req.write(init.body);
+    req.end();
+  });
+}
 
 const ACCOUNTS = [
   ['admin', 'ADMIN'],
@@ -622,7 +654,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const r = await runSmoke({
     baseUrl,
     env: process.env,
-    fetch: globalThis.fetch,
+    fetch: hostFetch,
     log: console.log,
   });
   process.exit(exitCode(r));
