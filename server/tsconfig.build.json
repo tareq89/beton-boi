@@ -12,6 +12,7 @@
     "src/**/*.integration.spec.ts",
     "src/**/*.e2e-spec.ts",
     "src/**/*.fixture.ts",
+    "src/**/*-test-deps.ts",
     "src/**/__fixtures__/**"
   ]
 }
