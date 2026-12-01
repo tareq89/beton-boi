@@ -250,7 +250,7 @@
     fail_ctx:
       {
         step: image,
-        next: 'check the Publish image run for {{ version[:12] }} (gh run list -w publish-image.yml); if it passed, GHCR retention pruned the image, so deploy a newer sha',
+        next: 'check the Publish image run for {{ version[:12] }} (gh run list -w publish-image.yml); if it passed and the error says manifest unknown, GHCR retention may have pruned the image: deploy a newer sha',
       }
 - name: Check the images exist in the registry
   ansible.builtin.command: docker manifest inspect ghcr.io/tareq89/{{ item }}:{{ version }}
