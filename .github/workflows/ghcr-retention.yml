@@ -4,7 +4,8 @@ name: GHCR retention
 # A version on GHCR is one manifest, not one image: a push can add an index, the image manifest
 # and an attestation manifest. ghcr-cleanup-action counts tagged images and deletes an image
 # together with its children, so it never cuts part of a kept image (a plain "keep N versions"
-# cut could, and that sha would no longer pull). `main` is always kept.
+# cut could, and that sha would no longer pull). `main` is always kept, and so is whatever each stack runs
+# (the deployed-<stack> tags that deploy.yml adds after a deploy).
 on:
   schedule:
     - cron: '0 3 * * 1'
@@ -26,7 +27,7 @@ jobs:
         with:
           package: ${{ matrix.package }}
           keep-n-tagged: 30
-          exclude-tags: main
+          exclude-tags: main,deployed-prod,deployed-staging,deployed-demo,deployed-edge
           # Untagged leftovers (a superseded `main`), never the children of a kept image.
           delete-untagged: true
           validate: true

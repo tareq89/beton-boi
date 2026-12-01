@@ -8,16 +8,17 @@
 # SMOKE_EICAR=1 is set here for staging only (Epic 60, #4004): the real virus-scan check uploads the
 # EICAR test string, which must never be sent to prod.
 #
-# First deploy: a database that had no user before this deploy's migration (deploy.yml,
-# db_users_before: a fresh VM, before restore-prod or the first staging refresh) and still has
-# none cannot pass the login checks, so prod and staging then run health only and say so loudly
-# (report.yml): a WARNING line, `note: smoke-login-skipped` on the deploys.log line and in the
-# Telegram message. Ready was already checked per container (rolling-restart.yml). A database
-# that HAD users keeps the full login smoke, so a migration that empties `users` still fails it.
-# A user count that cannot be read fails the deploy (unknown is not empty).
-- name: How many users does the database have now?
+# First deploy: a database with no school user before this deploy's migration (deploy.yml,
+# school_users_before) and still none cannot pass the login checks, so prod and staging then run
+# health only and say so loudly (report.yml): a WARNING line, `note: smoke-login-skipped` on the
+# deploys.log line and in the Telegram message. Ready was already checked per container
+# (rolling-restart.yml). Platform owners do not count: the app creates them at boot, long before
+# anyone can register the Smoke Test School (runbook 28, 11b). A database that HAD school users
+# keeps the full login smoke, so a migration that empties `users` still fails it. A user count
+# that cannot be read fails the deploy (unknown is not empty).
+- name: How many school users does the database have now?
   ansible.builtin.command:
-    argv: "{{ dc.split() + ['exec', '-T', 'db', 'sh', '-c', psql_users_sh, 'sh', users_sql] }}"
+    argv: "{{ dc.split() + ['exec', '-T', 'db', 'sh', '-c', psql_users_sh, 'sh', school_users_sql] }}"
   register: user_count
   changed_when: false
   failed_when: user_count.rc != 0 or not (user_count.stdout | trim is match('^[0-9]+$'))
@@ -25,7 +26,7 @@
 - name: Decide whether the login checks run
   ansible.builtin.include_tasks: smoke-gate.yml
   vars:
-    db_users_after: "{{ user_count.stdout | default('') | trim }}"
+    school_users_after: "{{ user_count.stdout | default('') | trim }}"
 
 - name: Smoke test the app over the edge network
   ansible.builtin.command: >-

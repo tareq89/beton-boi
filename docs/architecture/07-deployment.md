@@ -185,6 +185,20 @@ writes `:main`, so `:main` always means "what is merged". Deploy that SHA with
 Example: `APP_VERSION=3f9c2ab4e1d07a5b6c8f9e0d1a2b3c4d5e6f7a8b` in
 `/opt/biddaloy/prod/.env` runs `ghcr.io/tareq89/biddaloy-app:3f9c2ab4e1d07a5b6c8f9e0d1a2b3c4d5e6f7a8b`.
 The deploy writes `APP_VERSION` (`LANDING_VERSION` for edge); you never edit it.
+**Old images are pruned.** `ghcr-retention.yml` keeps the newest 30 tagged
+images of each package, plus `main`, plus whatever each stack runs:
+
+```mermaid
+flowchart LR
+  D["Deploy workflow succeeds"] --> T["protect-images job<br/>scripts/ghcr-tag.sh"]
+  T --> G["GHCR: tag deployed-&lt;stack&gt;<br/>on the same image"]
+  R["Weekly retention"] -->|"never deletes deployed-*"| G
+```
+
+A deploy from a laptop (`scripts/deploy.sh`) or on the VM does not add the tag.
+An older sha that is no longer pullable fails at the `image` step; deploy a newer
+one.
+
 `ops` runs public images (Kuma, Beszel, Dozzle) pinned by digest, not by SHA.
 
 The app image carries no per-environment values. One image serves prod,
@@ -434,6 +448,9 @@ code as root.
 run. The rule keys off the data, not the log: the backup runs whenever the
 volume `prod_pgdata` exists. `--skip-backup` is for the rare second deploy a
 few minutes after a good one.
+
+**When the login checks are skipped.** While the database has no school user
+(platform owners do not count), prod and staging run health only and say so.
 
 **Smoke runs on the VM.** After the rollout, `scripts/smoke-post-deploy.mjs`
 runs from the app image on `biddaloy-edge` against `http://<stack>-app:3000`
@@ -704,13 +721,13 @@ flowchart LR
     week["Monday schedule"] --> img
 ```
 
-| Check | Finds | Fails the build when |
-| --- | --- | --- |
-| Dependabot | Outdated dependencies and actions | Never fails a build; opens a PR |
-| CodeQL | Insecure code patterns in TypeScript | CodeQL reports a new alert on the PR |
-| `yarn audit` | Known-vulnerable npm packages | A vulnerability is not on the audit allowlist |
-| Trivy (`image-scan`) | Known CVEs in the built production image | A CRITICAL with a fix available (HIGH is only listed in the job summary) |
-| gitleaks (`secret-scan`) | Keys, tokens and passwords in commits | Any commit the PR adds matches a rule (`.gitleaks.toml`) |
+| Check                    | Finds                                    | Fails the build when                                                     |
+| ------------------------ | ---------------------------------------- | ------------------------------------------------------------------------ |
+| Dependabot               | Outdated dependencies and actions        | Never fails a build; opens a PR                                          |
+| CodeQL                   | Insecure code patterns in TypeScript     | CodeQL reports a new alert on the PR                                     |
+| `yarn audit`             | Known-vulnerable npm packages            | A vulnerability is not on the audit allowlist                            |
+| Trivy (`image-scan`)     | Known CVEs in the built production image | A CRITICAL with a fix available (HIGH is only listed in the job summary) |
+| gitleaks (`secret-scan`) | Keys, tokens and passwords in commits    | Any commit the PR adds matches a rule (`.gitleaks.toml`)                 |
 
 Example: a PR bumps the base image in `Dockerfile`. `image-scan` builds it
 and Trivy finds a CRITICAL in `openssl` with a fixed version. The job fails,

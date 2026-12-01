@@ -88,7 +88,7 @@ cat > "$work/gate.yml" <<EOF
 EOF
 gate() { # gate <stack> <before> <after> <want True|False> <desc>
   ansible-playbook -c local -i localhost, "$work/gate.yml" \
-    -e "{\"stack\":\"$1\",\"db_users_before\":\"$2\",\"db_users_after\":\"$3\"}" > "$work/gate.txt" 2>&1
+    -e "{\"stack\":\"$1\",\"school_users_before\":\"$2\",\"school_users_after\":\"$3\"}" > "$work/gate.txt" 2>&1
   if grep -q "GATE=$4" "$work/gate.txt"; then echo "ok   $5"; else echo "FAIL $5"; cat "$work/gate.txt"; fails=$((fails + 1)); fi
 }
 gate staging 0 0 True "gate: fresh database (0 before, 0 after) skips the login smoke"
