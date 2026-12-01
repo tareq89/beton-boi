@@ -95,6 +95,15 @@
     users_sql: >-
       SELECT CASE WHEN to_regclass('public.users') IS NULL THEN 0 ELSE (xpath('/row/c/text()',
       query_to_xml('select count(*) c from public.users', false, true, '')))[1]::text::int END
+    # The same count without platform owners: the app creates them at boot (Epic 98), so they say
+    # nothing about whether the SMOKE_* school logins can exist. Only the smoke gate reads this.
+    school_users_sql: >-
+      SELECT CASE WHEN to_regclass('public.users') IS NULL THEN 0 ELSE (xpath('/row/c/text()',
+      query_to_xml(CASE WHEN to_regclass('public.platform_admins') IS NULL
+      THEN 'select count(*) c from public.users'
+      ELSE 'select count(*) c from public.users u where not exists
+      (select 1 from public.platform_admins p where p.user_id = u.id)' END,
+      false, true, '')))[1]::text::int END
     psql_users_sh: 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tAc "$1"'
     # Same, on the maintenance db (staging: the active db may not exist yet).
     psql_admin_sh: 'psql -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -tAc "$1"'
@@ -251,8 +260,8 @@
           changed_when: false
           when: not ansible_check_mode
 
-        # Counted BEFORE the migration: only a database that had no user before this deploy (a
-        # fresh VM) may skip the login smoke (smoke.yml) and hold back prod's backup. A migration
+        # Counted BEFORE the migration. A database with no user at all (a fresh VM) holds back
+        # prod's backup; one with no school user skips the login smoke (smoke.yml). A migration
         # that empties a populated users table still fails the smoke. Unknown is not empty.
         - name: Step is the user count
           ansible.builtin.set_fact:
@@ -290,6 +299,21 @@
         - name: Remember the user count before the migration
           ansible.builtin.set_fact:
             db_users_before: '{{ users_before.stdout | trim | int }}'
+          when: stack in ['prod', 'staging'] and not ansible_check_mode
+
+        - name: How many school users before the migration?
+          ansible.builtin.command:
+            argv: "{{ dc.split() + ['exec', '-T', 'db', 'sh', '-c', psql_users_sh, 'sh', school_users_sql] }}"
+          register: school_users_before_count
+          changed_when: false
+          failed_when: >-
+            school_users_before_count.rc != 0
+            or not (school_users_before_count.stdout | trim is match('^[0-9]+$'))
+          when: stack in ['prod', 'staging'] and not ansible_check_mode
+
+        - name: Remember the school user count before the migration
+          ansible.builtin.set_fact:
+            school_users_before: '{{ school_users_before_count.stdout | trim | int }}'
           when: stack in ['prod', 'staging'] and not ansible_check_mode
 
         # Prod only. A failed backup stops the deploy before migrations touch the DB. Skipped

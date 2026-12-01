@@ -44,8 +44,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.deploy.outputs.sha }}
     steps:
       - name: Deploy
+        id: deploy
         env:
           # Inputs and secrets only ever travel through env vars, never through ${{ }} in the script.
           STACK: ${{ inputs.stack }}
@@ -97,6 +100,7 @@ jobs:
             echo "### Deploy $STACK"
             echo "sha: \`$SHA\`"
           } >> "$GITHUB_STEP_SUMMARY"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
           rc=0
           ssh_vm "$cmd" > deploy.out 2>&1 || rc=$?
@@ -110,3 +114,25 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+
+  # Tags what the stack now runs as deployed-<stack>, which ghcr-retention.yml never prunes. A
+  # separate job, so packages:write is never held next to the SSH deploy key. Red here means the
+  # deploy itself worked but its images are still prunable: rerun this job.
+  protect-images:
+    needs: deploy
+    if: inputs.stack != 'ops'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag the deployed images
+        env:
+          STACK: ${{ inputs.stack }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/ghcr-tag.sh "$STACK" "$SHA"

@@ -832,24 +832,24 @@ Each deploy ends with `PLAY RECAP ... failed=0` and writes a line to
 
 What a prod deploy does, step by step:
 
-| Step                  | What happens                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| inputs, checkout      | the SHA is 40 hex; the VPS checks it out with a clean tree                              |
-| decrypt               | the host key opens the secret files                                                     |
-| settings              | required keys are set (smoke logins, health token...)                                   |
-| staging gate          | prod only: staging passed this SHA, or `--hotfix "reason"`                              |
-| disk, registry, image | at least 10 GB free; GHCR login works; the SHA's images exist                           |
-| config check          | the app image checks the new settings                                                   |
-| env                   | writes `/opt/biddaloy/prod/.env`, the database TLS certificate (once)                   |
-| pull, backup          | pulls images; backs up to R2 first (skipped while prod has no user)                     |
-| migrate               | applies pending database migrations                                                     |
-| rollout               | starts `app`, waits until ready, then `app2` (no downtime)                              |
-| smoke                 | logs in as the smoke accounts (skipped, with a WARNING, while the database has no user) |
+| Step                  | What happens                                                                                   |
+| --------------------- | ---------------------------------------------------------------------------------------------- |
+| inputs, checkout      | the SHA is 40 hex; the VPS checks it out with a clean tree                                     |
+| decrypt               | the host key opens the secret files                                                            |
+| settings              | required keys are set (smoke logins, health token...)                                          |
+| staging gate          | prod only: staging passed this SHA, or `--hotfix "reason"`                                     |
+| disk, registry, image | at least 10 GB free; GHCR login works; the SHA's images exist                                  |
+| config check          | the app image checks the new settings                                                          |
+| env                   | writes `/opt/biddaloy/prod/.env`, the database TLS certificate (once)                          |
+| pull, backup          | pulls images; backs up to R2 first (skipped while prod has no user)                            |
+| migrate               | applies pending database migrations                                                            |
+| rollout               | starts `app`, waits until ready, then `app2` (no downtime)                                     |
+| smoke                 | logs in as the smoke accounts (skipped, with a WARNING, while the database has no school user) |
 
 Expected on the first prod deploy:
 
 ```text
-WARNING: smoke login checks SKIPPED for prod: its database has no user yet (first deploy) ...
+WARNING: smoke login checks SKIPPED for prod: its database has no school user yet ...
 ```
 
 Check from outside:
@@ -1235,7 +1235,7 @@ has every step):
 | prod config check: `... is empty` for `SMOKE_*`                        | prod needs smoke logins even on the first deploy                                              | set them up front (the script does)                                             |
 | staging config check: `PLATFORM_TENANT_ID must be set`                 | staging needs prod's platform school id                                                       | Part 12a                                                                        |
 | prod app restarting, `Cannot find module 'express'`                    | a package missing from the production install                                                 | fixed; the build now checks every package                                       |
-| nobody can log in on fresh prod                                        | no user exists, and there was no command                                                      | set the `COCKPIT_OWNER_*` secrets (Part 12b)                                              |
+| nobody can log in on fresh prod                                        | no user exists, and there was no command                                                      | set the `COCKPIT_OWNER_*` secrets (Part 12b)                                    |
 | `https://<DOMAIN>/` redirects to `http://`                             | landing nginx built absolute redirects behind the tunnel                                      | fixed (`absolute_redirect off`)                                                 |
 | `beszel-agent` keeps restarting                                        | `BESZEL_KEY` not set yet                                                                      | Part 13b + 14                                                                   |
 | demo: 502                                                              | demo not deployed yet                                                                         | `scripts/deploy.sh demo "$SHA"`                                                 |
@@ -1249,18 +1249,18 @@ has every step):
 
 **In the repo:**
 
-| Path                                        | What                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `deploy/compose.stack.yml`                          | one environment (run three times: prod, staging, demo)                            |
+| Path                                                        | What                                                                              |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `deploy/compose.stack.yml`                                  | one environment (run three times: prod, staging, demo)                            |
 | `deploy/compose.edge.yml`, `deploy/compose.edge-direct.yml` | nginx, tunnel, landing, Beszel agent                                              |
-| `deploy/compose.ops.yml`                            | Kuma, Beszel, Dozzle                                                              |
-| `deploy/bin/`                               | `biddaloy-deploy`, `biddaloy-doctor`, `biddaloy-nightly`, `biddaloy-restore-prod` |
-| `infra/ansible/`                            | `provision.yml`, `deploy.yml`, inventory, group vars                              |
-| `infra/secrets/*.enc.env`                   | encrypted secrets; `*.example.env` lists every key with a comment                 |
-| `scripts/deploy.sh`                         | deploy from the laptop                                                            |
-| `scripts/bootstrap-secrets.sh`              | make the five secret files (Part 9b)                                              |
-| `.github/workflows/publish-image.yml`       | builds the four images                                                            |
-| `.github/workflows/deploy.yml`              | the Deploy button                                                                 |
+| `deploy/compose.ops.yml`                                    | Kuma, Beszel, Dozzle                                                              |
+| `deploy/bin/`                                               | `biddaloy-deploy`, `biddaloy-doctor`, `biddaloy-nightly`, `biddaloy-restore-prod` |
+| `infra/ansible/`                                            | `provision.yml`, `deploy.yml`, inventory, group vars                              |
+| `infra/secrets/*.enc.env`                                   | encrypted secrets; `*.example.env` lists every key with a comment                 |
+| `scripts/deploy.sh`                                         | deploy from the laptop                                                            |
+| `scripts/bootstrap-secrets.sh`                              | make the five secret files (Part 9b)                                              |
+| `.github/workflows/publish-image.yml`                       | builds the four images                                                            |
+| `.github/workflows/deploy.yml`                              | the Deploy button                                                                 |
 
 **On the VPS:**
 
