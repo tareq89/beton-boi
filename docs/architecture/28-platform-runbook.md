@@ -1363,6 +1363,13 @@ sequenceDiagram
 **First sign-in, per owner** (the guide page for this is `docs/user-guide/en/platform-owner/sign-in.md`):
 
 1. Put real contacts in `COCKPIT_OWNER_*` ([Part 8](#part-8-secrets)), commit, merge, redeploy. Both owners need an email and a phone in E.164 form, for example `+8801XXXXXXXXX`.
+
+   > **Use an address no school knows.** An owner's email must not belong to a school member, be
+   > suspended or deleted, and its phone must not belong to another user. If it does, the app
+   > refuses to boot with `COCKPIT_OWNER_1 conflicts with an existing account`; the deploy then
+   > stops at `ready` ("app was not ready after 120 s") and rolls back. Seen on prod: the owner's
+   > email was the SUPER_ADMIN of the first-install "Default School". Fix: use another email, or
+   > soft-delete that `user_tenants` row. Find the clash with `docker logs prod-app-1`.
 2. Each owner opens `https://$COCKPIT_DOMAIN`, presses **Forgot your password?**, types their email, and opens the link that arrives.
 3. They sign in with the new password, type the **SMS code and the email code**, add the authenticator app, and **save the ten recovery codes**: two places, away from the phone (a password manager and a paper in a safe). The codes are shown only once.
 4. Check from the other owner's session: **Platform owners** shows the first owner with **Two-step sign-in: On**.
