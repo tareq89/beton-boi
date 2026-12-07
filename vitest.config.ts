@@ -372,7 +372,7 @@ export default defineConfig({
           environment: 'node',
           include: ['scripts/**/*.spec.mjs'],
           globals: true,
-          setupFiles: [testSetupFile],
+          // No MSW setup: these specs talk to real local servers, which msw 3 intercepts.
           testTimeout: PROJECT_TEST_TIMEOUT,
           // [15.3] Added after this project itself landed ([15.1], after
           // the plan for this ticket was written) — same zero-`vi.mock()`
