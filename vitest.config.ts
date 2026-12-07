@@ -29,7 +29,7 @@
  * its own Vitest invocation from `server/`, this file only covers the
  * frontend packages.
  */
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { defineConfig, mergeConfig } from 'vitest/config';
 
@@ -281,7 +281,13 @@ export default defineConfig({
       ? {
           reporters: [
             'default',
-            ['blob', { outputFile: resolve(__dirname, '.vitest-reports/blob.json') }],
+            // One name per shard: the merge job downloads all of them into one folder.
+            [
+              'blob',
+              {
+                outputFile: resolve(__dirname, `.vitest-reports/blob-${basename(timingsOut)}`),
+              },
+            ],
             ['json', { outputFile: timingsOut }],
           ],
         }
