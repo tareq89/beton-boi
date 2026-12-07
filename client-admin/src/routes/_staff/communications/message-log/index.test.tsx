@@ -196,7 +196,8 @@ describe('/communications/message-log', () => {
     expect(value('Kind')).toBe('Sent by staff');
     expect(value('Sent by')).toBe('Rahima Akter');
     expect(value('Sent')).not.toBe('—');
-    expect(value('Company')).toBe('OneCodeSoft');
+    // The label comes from the providers list, which loads on its own.
+    await waitFor(() => expect(value('Company')).toBe('OneCodeSoft'));
     expect(value("Company's message ID")).toBe('vendor-1');
     expect(value('SMS parts')).toBe('2');
     expect(value('Why it failed')).toBe('—');

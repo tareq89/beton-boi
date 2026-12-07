@@ -29,7 +29,7 @@
  * its own Vitest invocation from `server/`, this file only covers the
  * frontend packages.
  */
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 
 import { defineConfig, mergeConfig } from 'vitest/config';
 
@@ -268,11 +268,30 @@ export default defineConfig({
     coverage,
     // [18.5.1] `blob` is CI's per-shard reporter. The `frontend` job sets
     // `CI_TIMINGS_OUT`, which enables this branch and adds `blob` here so
-    // `frontend-merge` can replay all three shards with `--merge-reports`.
+    // `frontend-merge` can replay all shards with `--merge-reports`.
     // It's added here rather than via a CLI `--reporter=blob` flag because
     // that would replace `test.reporters` wholesale instead of adding to
     // it, silently dropping the `json` timings reporter.
-    ...(timingsOut ? { reporters: ['default', 'blob', ['json', { outputFile: timingsOut }]] } : {}),
+    // The blob output is pinned to an absolute workspace-root path: each
+    // project sets its own `root:`, and without an absolute `outputFile`
+    // Vitest 4 resolves the blob dir against each project root, scattering
+    // `.vitest-reports/` across ui/, client-admin/, … so the CI upload glob
+    // at the repo root finds nothing.
+    ...(timingsOut
+      ? {
+          reporters: [
+            'default',
+            // One name per shard: the merge job downloads all of them into one folder.
+            [
+              'blob',
+              {
+                outputFile: resolve(__dirname, `.vitest-reports/blob-${basename(timingsOut)}`),
+              },
+            ],
+            ['json', { outputFile: timingsOut }],
+          ],
+        }
+      : {}),
     projects: [
       ...frontendPackage('ui', 'ui', uiAlias, {
         // eslint-rules specs are ESLint RuleTester fixtures, and
@@ -359,7 +378,7 @@ export default defineConfig({
           environment: 'node',
           include: ['scripts/**/*.spec.mjs'],
           globals: true,
-          setupFiles: [testSetupFile],
+          // No MSW setup: these specs talk to real local servers, which msw 3 intercepts.
           testTimeout: PROJECT_TEST_TIMEOUT,
           // [15.3] Added after this project itself landed ([15.1], after
           // the plan for this ticket was written) — same zero-`vi.mock()`

@@ -22,7 +22,7 @@ declare module 'vitest' {
   // TS requires identical type parameters across merged declarations.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   interface Matchers<T = any> {
-    toHaveNoViolations: () => Promise<T>;
+    toHaveNoViolations: (disabledRules?: string[]) => Promise<T>;
   }
 }
 
@@ -48,8 +48,13 @@ const JSDOM_AXE_OPTIONS: AxeCore.RunOptions = {
 };
 
 expect.extend({
-  async toHaveNoViolations(received: Element) {
-    const results = await axe(received, JSDOM_AXE_OPTIONS);
+  async toHaveNoViolations(received: Element, disabledRules: string[] = []) {
+    const results = await axe(received, {
+      rules: {
+        ...JSDOM_AXE_OPTIONS.rules,
+        ...Object.fromEntries(disabledRules.map((id) => [id, { enabled: false }])),
+      },
+    });
     const pass = results.violations.length === 0;
     return {
       pass,

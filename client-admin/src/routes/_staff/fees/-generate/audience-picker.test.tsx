@@ -361,8 +361,9 @@ describe('AudiencePicker', () => {
   it('without PROGRAM_READ there is no Program field and no GET /programs', async () => {
     let programsRequested = false;
     server.use(
-      http.get('/api/v1/programs', () => {
-        programsRequested = true;
+      http.get('/api/v1/programs', ({ request }) => {
+        // An earlier ADMIN test's request can land late (msw 3), so count only our own tenant's.
+        programsRequested ||= request.headers.get('X-Tenant-ID') === 'tenant-no-programs';
         return HttpResponse.json([]);
       }),
     );
@@ -374,7 +375,7 @@ describe('AudiencePicker', () => {
         onSelectedChange={vi.fn()}
         onProgramIdChange={vi.fn()}
       />,
-      { tenantId: 'tenant-1', locale: 'en', role: 'ACCOUNTANT' },
+      { tenantId: 'tenant-no-programs', locale: 'en', role: 'ACCOUNTANT' },
     );
 
     await screen.findByRole('combobox', { name: 'Class' });
