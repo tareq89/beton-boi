@@ -569,12 +569,12 @@ describe('useCreateSection / useUpdateSection / useDeleteSection invalidate both
       { tenantId: 'tenant-1' },
     );
 
-    await waitFor(() => expect(result.current.sections.isSuccess).toBe(true));
+    // Read `data` before the rename: React Query only re-renders for properties already read.
+    await waitFor(() => expect(result.current.sections.data).toHaveLength(1));
 
     result.current.update.mutate({ section_name: 'A1' });
 
     await waitFor(() => expect(result.current.update.isSuccess).toBe(true));
-    await result.current.sections.refetch();
     await waitFor(() =>
       expect(result.current.sections.data?.map((s) => s.section_name)).toEqual(['A1']),
     );
