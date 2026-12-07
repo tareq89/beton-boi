@@ -64,7 +64,7 @@
     "subjectPicker": "$t(common:entities.class_one) {{grade}}-এ যোগ করার বিষয়",
     "subjectPlaceholder": "বাছুন",
     "addSubject": "বিষয় যোগ করুন",
-    "removeSubject": "$t(common:entities.class_one) {{grade}} থেকে {{subject}} সরান",
+    "removeSubject": "বিষয় সরান — {{subject}}, $t(common:entities.class_one) {{grade}}",
     "removeSubjectShort": "বিষয় সরান",
     "columnName": "অংশের নাম",
     "columnKind": "ধরন",

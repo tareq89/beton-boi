@@ -461,7 +461,9 @@ describe('/students', () => {
     });
     await screen.findByRole('region', { name: 'Students' });
     await screen.findAllByRole('button', { name: /^Help:/ });
-    expect(document.querySelector('[data-help-id="people.students.action.add"]')).not.toBeNull();
+    await waitFor(() =>
+      expect(document.querySelector('[data-help-id="people.students.action.add"]')).not.toBeNull(),
+    );
   });
 
   it('merges class and section into one column, with view/edit/pay row actions and one primary header button', async () => {

@@ -290,11 +290,19 @@ describe('RootLayout: RouteProgress wiring', () => {
       void router.navigate({ to: '/students' });
     });
 
-    const progressbar = await screen.findByRole('progressbar', { hidden: true });
-    await waitFor(() => expect(progressbar.getAttribute('aria-hidden')).toBe('false'));
+    // Query inside `waitFor`: a node captured once can be replaced before it turns active.
+    await waitFor(() =>
+      expect(screen.getByRole('progressbar', { hidden: true }).getAttribute('aria-hidden')).toBe(
+        'false',
+      ),
+    );
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Students' })).toBeTruthy());
-    await waitFor(() => expect(progressbar.getAttribute('aria-hidden')).toBe('true'));
+    await waitFor(() =>
+      expect(screen.getByRole('progressbar', { hidden: true }).getAttribute('aria-hidden')).toBe(
+        'true',
+      ),
+    );
   });
 
   it('stays inactive (aria-hidden="true") when nothing is loading', async () => {
