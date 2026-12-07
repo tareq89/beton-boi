@@ -1149,14 +1149,16 @@ failures:
 | `decrypt`   | the host age key is not in `.sops.yaml` or files were not updated         | `sops updatekeys infra/secrets/<file>` for each, commit, merge, rerun |
 | `settings`  | a key named in `Why:` is empty                                            | `sops infra/secrets/<file>`, fix, commit, merge, rerun                |
 | `registry`  | `GHCR_PULL_USER` / `GHCR_PULL_TOKEN` wrong or token lacks `read:packages` | part 5b                                                               |
-| `image`     | Publish images did not finish for that sha                                | `gh run list -w publish-image.yml`                                    |
+| `image`     | Publish did not finish for that sha, or GHCR retention pruned it          | `gh run list -w publish-image.yml`; if green, deploy a newer sha      |
 
 > **First install and the smoke test.** `prod` and `staging` deploys end by logging in as
-> the `SMOKE_*` accounts. On a brand-new database (zero users) those accounts cannot exist
-> yet, so the deploy runs the health checks only. It prints a `WARNING: smoke login checks
-SKIPPED` line and writes `note: smoke-login-skipped` on the `deploys.log` line and in
-> Telegram. So `all` works on the first install, in this order: edge, ops, staging, prod,
-> demo. After part 11, redeploy prod and staging so the login checks run. The first `demo`
+> the `SMOKE_*` accounts. While the database has no school user (platform owners do not
+> count: the app creates them at boot) those accounts cannot exist, so the deploy runs the
+> health checks only. It prints a `WARNING: smoke login checks SKIPPED` line and writes
+> `note: smoke-login-skipped` on the `deploys.log` line and in Telegram. So `all` works on
+> the first install, in this order: edge, ops, staging, prod, demo. **The first school user
+> turns the login checks on**, so finish part 11b (the Smoke Test School) before you
+> register or load any other school, then redeploy prod and staging. The first `demo`
 > deploy runs `reset.sh --now` by itself to build the demo school.
 > **UNVERIFIED on a real VM.**
 
@@ -1454,7 +1456,8 @@ prod) can run the same checks.
    `SMOKE_TEACHER_EMAIL/PASSWORD`. In staging the
    passwords must be the same as `STAGING_PASSWORD`, because the staging load (`biddaloy-staging load`)
    resets every password to it.
-5. Commit, merge, wait for Publish, then redeploy **prod**, then **staging**, at the new sha.
+5. Commit, merge, wait for Publish, then deploy the new sha to **staging**, then to **prod**
+   (prod refuses a sha staging has not passed, D10).
 
 ### 11c. Uptime Kuma
 

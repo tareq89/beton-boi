@@ -22,10 +22,11 @@
 - name: Warn that the login smoke checks were skipped
   ansible.builtin.debug:
     msg: >-
-      WARNING: smoke login checks SKIPPED for {{ stack }}: its database has no user yet (first
-      deploy), so only health and ready ran. They run on the next deploy once users exist
-      (after restore-prod for prod, after the nightly refresh for staging).{{
-      ' The hourly backup is held back until then.' if stack == 'prod' else '' }}
+      WARNING: smoke login checks SKIPPED for {{ stack }}: its database has no school user yet, so
+      only health and ready ran. They run on the next deploy once school users exist
+      (after restore-prod for prod, after a backup load for staging).{{
+      ' The hourly backup is held back until the database has a user.'
+      if stack == 'prod' and (db_users_before | default(1) | int) == 0 else '' }}
   when: smoke_login_skipped | default(false) | bool
 
 # Only for a valid stack and sha: a typo in the inputs must not write a made-up log line. A
@@ -59,7 +60,7 @@
       chat_id: '{{ tg_chat }}'
       text:
         "{{ stack }} {{ version[:12] }} {{ deploy_status }}{{ (' at ' ~ fail_step) if deploy_status != 'ok' else '' }}{{
-        ' (smoke login skipped: no users yet)' if smoke_login_skipped | default(false) | bool else '' }}"
+        ' (smoke login skipped: no school users yet)' if smoke_login_skipped | default(false) | bool else '' }}"
     timeout: 10
   register: telegram
   failed_when: false

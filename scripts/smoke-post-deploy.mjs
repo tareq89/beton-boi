@@ -24,7 +24,39 @@
  * document and expects 422 FILE_HARMFUL, so the real clamd is proven (Epic 60 D25, #4004).
  */
 import { createHash, createHmac, randomUUID } from 'node:crypto';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * fetch, except a request with a custom Host header goes over node:http. Node's fetch (undici)
+ * drops that header, so nginx saw `Host: nginx`, matched no server and closed the socket (444).
+ * Errors carry `cause.code` like fetch's, which the fence checks read.
+ */
+export function hostFetch(url, init = {}) {
+  const headers = init.headers ?? {};
+  if (!Object.keys(headers).some((k) => k.toLowerCase() === 'host')) return fetch(url, init);
+  return new Promise((resolve, reject) => {
+    const req = http.request(url, { method: init.method ?? 'GET', headers, signal: init.signal }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('error', (e) => reject(Object.assign(new Error('fetch failed'), { cause: e })));
+      res.on('end', () => {
+        const text = () => Buffer.concat(chunks).toString('utf8');
+        resolve({
+          status: res.statusCode,
+          text: async () => text(),
+          json: async () => JSON.parse(text()),
+          body: { cancel() {} },
+        });
+      });
+    });
+    req.on('error', (e) =>
+      reject(e.name === 'AbortError' ? Object.assign(new Error('timeout'), { name: 'TimeoutError' }) : Object.assign(new Error('fetch failed'), { cause: e })),
+    );
+    if (init.body) req.write(init.body);
+    req.end();
+  });
+}
 
 const ACCOUNTS = [
   ['admin', 'ADMIN'],
@@ -175,14 +207,33 @@ export async function runSmoke({ baseUrl, env, fetch, log = () => {} }) {
 
   if ((await check('GET', '/api/health', '')) === null) return done();
 
-  // [60.1761] Edge nginx serves the disclosure contact (RFC 9116) on every host.
-  if (
-    (await check('GET', '/.well-known/security.txt', '', {
-      text: true,
-      ok: (t) => typeof t === 'string' && t.startsWith('Contact:'),
-    })) === null
-  )
-    return done();
+  // [60.1761] Edge nginx serves the disclosure contact (RFC 9116) on every host. The app container
+  // does not (it answers the SPA page), so ask nginx: SMOKE_FENCE_ORIGIN with the app Host header.
+  const edgeOrigin = env.SMOKE_FENCE_ORIGIN?.replace(/\/+$/, '');
+  if (!edgeOrigin || !env.SMOKE_APP_DOMAIN) {
+    out('security.txt: skipped: SMOKE_FENCE_ORIGIN or SMOKE_APP_DOMAIN not set (the app does not serve it)');
+  } else {
+    let status = 'network error';
+    let good = false;
+    try {
+      const res = await fetch(`${edgeOrigin}/.well-known/security.txt`, {
+        method: 'GET',
+        headers: { Host: env.SMOKE_APP_DOMAIN },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10_000),
+      });
+      status = String(res.status);
+      good = res.status === 200 && (await res.text()).startsWith('Contact:');
+    } catch (e) {
+      status = e?.name === 'TimeoutError' ? 'timeout' : 'network error';
+    }
+    out(`${good ? 'PASS' : 'FAIL'}  GET  /.well-known/security.txt  ${status}`);
+    if (good) result.passed++;
+    else {
+      result.failed++;
+      return done();
+    }
+  }
 
   const sessions = {};
   for (const [key, role] of ACCOUNTS) {
@@ -603,7 +654,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const r = await runSmoke({
     baseUrl,
     env: process.env,
-    fetch: globalThis.fetch,
+    fetch: hostFetch,
     log: console.log,
   });
   process.exit(exitCode(r));

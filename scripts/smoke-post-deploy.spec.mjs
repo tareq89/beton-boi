@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   EICAR,
   exitCode,
+  hostFetch,
   hasFreshMessage,
   inboxSearchUrl,
   inboxSmsSearchUrl,
@@ -20,6 +21,8 @@ const ENV = {
   SMOKE_TEACHER_EMAIL: 'tea@x.test',
   SMOKE_TEACHER_PASSWORD: 'pw-teacher-secret',
 };
+// security.txt is asked of edge nginx; the fake fetch answers at the same origin.
+const EDGE = { SMOKE_FENCE_ORIGIN: 'https://x.test', SMOKE_APP_DOMAIN: 'app.x.test' };
 const TOKEN = 'tok-SECRET-123';
 const json = (status, body) => ({ status, json: async () => body });
 const ROLE_BY_EMAIL = {
@@ -59,7 +62,7 @@ function fakeFetch(overrides = {}) {
   return fn;
 }
 
-const run = (fetch, env = ENV, baseUrl = 'https://x.test') => runSmoke({ baseUrl, env, fetch });
+const run = (fetch, env = { ...ENV, ...EDGE }, baseUrl = 'https://x.test') => runSmoke({ baseUrl, env, fetch });
 
 describe('smoke-post-deploy', () => {
   it('passes all 9 checks', async () => {
@@ -75,6 +78,12 @@ describe('smoke-post-deploy', () => {
       expect(r.failed).toBe(1);
       expect(r.lines.find((l) => l.startsWith('FAIL'))).toContain('/.well-known/security.txt');
     }
+  });
+
+  it('skips security.txt when there is no edge origin to ask', async () => {
+    const r = await run(fakeFetch(), ENV);
+    expect(r.failed).toBe(0);
+    expect(r.lines.some((l) => l.startsWith('security.txt: skipped'))).toBe(true);
   });
 
   it('stops at a failed admin login', async () => {
@@ -136,7 +145,7 @@ describe('smoke-post-deploy', () => {
     const b = fakeFetch();
     const r = await run(b, { ...ENV, SMOKE_HEALTH_TOKEN: 'h' });
     expect(b.calls).toContain('GET /api/health/ready');
-    expect(r.passed).toBe(9);
+    expect(r.passed).toBe(8);
   });
 
   const OPT = {
@@ -164,7 +173,7 @@ describe('smoke-post-deploy', () => {
       const env = { ...ENV, ...OPT[k] };
       const ok = await run(fakeFetch(), env);
       expect(ok.failed).toBe(0);
-      expect(ok.passed).toBe(8 + extra);
+      expect(ok.passed).toBe(7 + extra);
       expect(ok.lines.join('\n')).toContain(tag);
       const bad = await run(fakeFetch({ [key]: wrong }), env);
       expect(bad.failed).toBe(1);
@@ -465,7 +474,7 @@ describe('smoke-post-deploy', () => {
       const r = await run(fenceFetch(), FENCE);
       expect(fails(r)).toHaveLength(0);
       expect(r.failed).toBe(0);
-      expect(r.passed).toBe(12);
+      expect(r.passed).toBe(11);
     });
 
     it.each([
@@ -513,6 +522,8 @@ describe('smoke-post-deploy', () => {
         'GET http://nginx:80/': 200,
       });
       const f = async (url, init) => {
+        // security.txt is asked of the same nginx origin.
+        if (url === 'http://nginx:80/.well-known/security.txt') return new Response('Contact: mailto:s@x.test\n');
         if (url.startsWith('http://nginx:80')) seen.push([init.method, url, init.headers?.Host]);
         return base(url, init);
       };
@@ -684,7 +695,7 @@ describe('smoke-post-deploy', () => {
         now.mockRestore();
       }
       expect(r.failed).toBe(0);
-      expect(r.passed).toBe(8 + 4);
+      expect(r.passed).toBe(7 + 4);
       expect(f.seen.mfa.body).toEqual({
         mfaToken: 'mfa-tok',
         code: totpCode(SECRET, 1_700_000_000_000),
@@ -801,5 +812,36 @@ describe('smoke-post-deploy', () => {
       const r = await go({});
       expect(money(r).join('\n')).not.toMatch(/smoke-bogus|SECRET|tok-/);
     });
+  });
+});
+
+describe('hostFetch', () => {
+  it('sends the Host header it was given', async () => {
+    const { createServer } = await import('node:http');
+    const srv = createServer((req, res) => res.end(`Contact: ${req.headers.host}`));
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      const res = await hostFetch(`http://127.0.0.1:${srv.address().port}/x`, {
+        method: 'GET',
+        headers: { Host: 'app.x.test' },
+      });
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('Contact: app.x.test');
+    } finally {
+      srv.close();
+    }
+  });
+
+  it('reports a closed socket with cause.code, as fetch does', async () => {
+    const { createServer } = await import('node:http');
+    const srv = createServer((req) => req.socket.destroy());
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    try {
+      await expect(
+        hostFetch(`http://127.0.0.1:${srv.address().port}/x`, { headers: { Host: 'a.test' } }),
+      ).rejects.toMatchObject({ cause: { code: 'ECONNRESET' } });
+    } finally {
+      srv.close();
+    }
   });
 });
