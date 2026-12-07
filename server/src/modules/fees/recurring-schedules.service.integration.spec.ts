@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi, onTestFinished } from 'vitest';
 import { DataSource } from 'typeorm';
 import { BadRequestException } from '@nestjs/common';
 import { RecurringSchedulesService } from './recurring-schedules.service';
@@ -627,6 +627,9 @@ describe('RecurringSchedulesService (integration)', () => {
 
   describe('[16.8.2] findForStudentFamily', () => {
     it('returns the allow-listed shape with the billed fees and a next period', async () => {
+      // The seed academic year is fixed, so the clock is too: past its end there is no next period.
+      vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-15T06:00:00Z') });
+      onTestFinished(() => void vi.useRealTimers());
       const structureId = await createFeeStructure({
         name: `Family-view Tuition ${Date.now()}`,
       });

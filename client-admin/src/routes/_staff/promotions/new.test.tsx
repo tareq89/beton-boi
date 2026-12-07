@@ -376,7 +376,10 @@ describe('/promotions/new', () => {
       const posted = capturePost();
       renderForm();
 
-      await user.click(await screen.findByRole('radio', { name: 'Average of chosen exams' }));
+      // Wait for the published final to be preselected, else the click lands before it.
+      const finalRadio = await screen.findByRole('radio', { name: /^Final result/ });
+      await waitFor(() => expect(finalRadio.getAttribute('aria-checked')).toBe('true'));
+      await user.click(screen.getByRole('radio', { name: 'Average of chosen exams' }));
       expect(await screen.findByText('Published exam')).toBeTruthy();
       await user.click(await enabledSubmit());
 

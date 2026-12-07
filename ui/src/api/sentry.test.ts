@@ -15,6 +15,7 @@ import {
 
 vi.mock('@sentry/react', () => ({
   init: vi.fn(),
+  withStaticSpan: (callback: unknown) => callback,
   setTag: vi.fn(),
   captureException: vi.fn(),
   addBreadcrumb: vi.fn(),
@@ -50,7 +51,8 @@ function runBeforeSendSpan(span: Partial<SpanJSON>): SpanJSON {
   if (!options?.beforeSendSpan) {
     throw new Error('initSentry did not register a beforeSendSpan hook');
   }
-  return options.beforeSendSpan(span as SpanJSON);
+  // `withStaticSpan` is mocked as identity, so this is the static-span callback.
+  return (options.beforeSendSpan as unknown as (s: SpanJSON) => SpanJSON)(span as SpanJSON);
 }
 
 function runBeforeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
@@ -71,14 +73,21 @@ describe('initSentry', () => {
     expect(Sentry.init).not.toHaveBeenCalled();
   });
 
-  it('initializes with sendDefaultPii explicitly disabled', () => {
+  it('initializes with PII collection off and the static trace lifecycle', () => {
     initSentry({ dsn: 'https://key@sentry.example/1', environment: 'production' });
 
     expect(Sentry.init).toHaveBeenCalledWith(
       expect.objectContaining({
         dsn: 'https://key@sentry.example/1',
         environment: 'production',
-        sendDefaultPii: false,
+        dataCollection: {
+          userInfo: false,
+          cookies: false,
+          httpHeaders: false,
+          httpBodies: [],
+          urlQueryParams: false,
+        },
+        traceLifecycle: 'static',
       }),
     );
   });
@@ -295,7 +304,11 @@ describe('[8.12.7] browser tracing wiring', () => {
   });
 
   it('sends the release when given, none when empty', () => {
-    initSentry({ dsn: 'https://key@sentry.example/1', environment: 'production', release: '1.2.3' });
+    initSentry({
+      dsn: 'https://key@sentry.example/1',
+      environment: 'production',
+      release: '1.2.3',
+    });
     expect(vi.mocked(Sentry.init).mock.calls.at(-1)?.[0]?.release).toBe('1.2.3');
 
     initSentry({ dsn: 'https://key@sentry.example/1', environment: 'production', release: '' });
@@ -373,6 +386,7 @@ describe('[8.12.7] beforeSendTransaction PII scrubbing', () => {
           timestamp: 2,
           description: 'GET /api/guardians?phone=01712345678&access_token=leaked',
           op: 'http.client',
+          status: 'ok',
           data: {
             'http.url': 'https://app.biddaloy.test/api/guardians/admin@example.com',
             request_body: '{"amount":500,"name":"Karim Rahman"}',

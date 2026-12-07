@@ -625,7 +625,9 @@ describe('/audit-logs', () => {
   // `limit` and resets `page` in one URL update.
   it('changing rows per page writes limit and resets page', async () => {
     // The footer (and its page-size select) only exists while there are rows.
-    captureParams({ data: [auditEntryFactory()], total: 1, page: 2, limit: 10, totalPages: 1 });
+    // `total: 60` keeps page 2 real at the default 25 per page; otherwise the table's
+    // page>totalPages clamp fires a navigation that can clobber the limit write.
+    captureParams({ data: [auditEntryFactory()], total: 60, page: 2, limit: 25, totalPages: 3 });
 
     const { router } = renderAuditLogs({ initialEntries: ['/audit-logs?page=2'] });
 

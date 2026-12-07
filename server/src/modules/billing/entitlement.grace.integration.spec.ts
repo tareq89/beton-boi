@@ -77,7 +77,7 @@ describe('Seat grace (integration)', () => {
     const id = randomUUID();
     await ds.query(
       `INSERT INTO schools (id, name, slug, status, seat_limit, created_at, updated_at)
-       VALUES ($1, $2, $3, 'ACTIVE', $4, NOW(), NOW())`,
+       VALUES ($1, $2, $3, 'ACTIVE', $4, '2026-01-01', NOW())`,
       [id, `Grace ${id.slice(0, 6)}`, `grace-${id.slice(0, 8)}`, seatLimit],
     );
     schoolIds.push(id);

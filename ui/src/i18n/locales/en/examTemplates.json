@@ -64,7 +64,7 @@
     "subjectPicker": "Subject to add to class {{grade}}",
     "subjectPlaceholder": "Select",
     "addSubject": "Add subject",
-    "removeSubject": "Remove {{subject}} from class {{grade}}",
+    "removeSubject": "Remove subject: {{subject}}, class {{grade}}",
     "removeSubjectShort": "Remove subject",
     "columnName": "Part name",
     "columnKind": "Type",
