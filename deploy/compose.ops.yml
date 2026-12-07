@@ -41,7 +41,7 @@ services:
 
   dozzle:
     logging: *logging
-    image: amir20/dozzle:v11.4.3@sha256:244f218c876d6ed766277e71a537f34bfb2c01829e1927737e3673a8327deeb8
+    image: amir20/dozzle:v11.5.0@sha256:74600d62dd73a72a5d36fbd0c98af649203df921d74310b7ed383ef63392358e
     restart: unless-stopped
     environment:
       DOZZLE_NO_ANALYTICS: 'true'
@@ -64,7 +64,7 @@ services:
   # a few minutes); the app never waits for it, scan calls fail per route (D19) meanwhile.
   clamav:
     logging: *logging
-    image: clamav/clamav:1.5.4@sha256:7054e3f34308c384ea43cd786ea17abf899bd44af40af9f1b099853d7a5c214e
+    image: clamav/clamav:1.5.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
     restart: unless-stopped
     environment:
       CLAMAV_NO_MILTERD: 'true'
