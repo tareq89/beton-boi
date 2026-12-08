@@ -2,7 +2,9 @@
 import { useTranslation } from '@biddaloy/ui/i18n';
 
 // Plain <a>: the typed /legal/* routes are not in routeTree.gen.ts on this branch (lane #3953 adds them); swap to <Link> then.
-const LINK = 'underline-offset-2 hover:underline';
+// min-h/min-w: 44 px touch targets (target-size sweep).
+const LINK =
+  'inline-flex min-h-11 min-w-11 items-center justify-center underline-offset-2 hover:underline';
 
 export function LegalFooterLinks() {
   const { t } = useTranslation('legal');

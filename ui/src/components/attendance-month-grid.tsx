@@ -334,9 +334,14 @@ export function AttendanceMonthGrid({
                   const accessibleDate = formatDate(parseServerDate(gridDay.date), config);
                   const isToday = gridDay.date === today;
                   const isSelected = gridDay.date === selectedDate;
-                  const accessibleLabel = isSelected
-                    ? `${accessibleDate} — ${lateLabel} — ${t('attendanceGrid.selected')}`
-                    : `${accessibleDate} — ${lateLabel}`;
+                  const dayNumber = renderDigits(String(gridDay.dayOfMonth), config.numerals);
+                  // Starts with the visible day number (WCAG 2.5.3, label in name).
+                  const accessibleLabel = [
+                    dayNumber,
+                    accessibleDate,
+                    lateLabel,
+                    ...(isSelected ? [t('attendanceGrid.selected')] : []),
+                  ].join(' — ');
 
                   const content = (
                     <div className="mx-auto flex min-h-14 w-full flex-col items-center gap-1 py-1">
@@ -348,7 +353,7 @@ export function AttendanceMonthGrid({
                           isSelected && 'bg-primary font-semibold text-primary-foreground ring-0',
                         )}
                       >
-                        {renderDigits(String(gridDay.dayOfMonth), config.numerals)}
+                        {dayNumber}
                       </span>
                       {state !== 'notMarked' && (
                         <span
