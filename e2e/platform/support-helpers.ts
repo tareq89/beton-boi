@@ -46,8 +46,8 @@ export function tc(
  * An authenticator code is single use per 30 s step, and the specs share one owner across
  * workers. Clearing the replay marker right before taking the code means a step another sign-in
  * or spec already used does not block this one, and nobody waits for the next step.
- * ponytail: a worker can still spend the step between this clear and the request; callers that
- * can retry (`loginAsApproval`) do, the UI path in login-as.spec is the one that cannot.
+ * A worker can still spend the step between this clear and the request, so callers retry on a
+ * 401 (`loginAsApproval` here, the dialog loop in login-as.spec).
  */
 export async function nextOwnerCode(): Promise<string> {
   await clearOwnerTotpStep();

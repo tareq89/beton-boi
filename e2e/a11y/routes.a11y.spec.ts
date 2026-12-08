@@ -85,6 +85,9 @@ for (const { locale, theme } of VARIANTS) {
 
         test('has zero axe violations', async ({ page, request }) => {
           skipIfKnown('axe', route.path);
+          // One axe scan per overlay on top of the page's own: a route with several overlays
+          // overran the 30 s default on Firefox, where a scan takes several seconds.
+          test.setTimeout(30_000 + 15_000 * (route.overlays?.length ?? 0));
           if (route.path === '/fees/dues' || route.path === '/students') {
             // Overlay openers below select the first row — make sure one exists.
             if (route.overlays?.length) await ensureDuesRow(request);

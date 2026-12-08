@@ -12,12 +12,29 @@ export async function expectUrlParam(page: Page, key: string, value: string): Pr
  * the [8.5.6] responsive suite; lives here because it is a generic
  * page-level assertion, not a suite-specific one). */
 export async function expectNoHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => {
+  const { overflow, wide } = await page.evaluate(() => {
     const el = document.documentElement;
-    return el.scrollWidth - el.clientWidth;
+    const overflow = el.scrollWidth - el.clientWidth;
+    // On failure, name the deepest elements whose right edge passes the viewport.
+    const wide: string[] = [];
+    if (overflow > 1) {
+      for (const node of document.body.querySelectorAll('*')) {
+        if (node.getBoundingClientRect().right <= el.clientWidth + 1) continue;
+        if ([...node.children].some((c) => c.getBoundingClientRect().right > el.clientWidth + 1)) {
+          continue;
+        }
+        const classes = [...node.classList].slice(0, 3).join('.');
+        wide.push(`${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''}`);
+        if (wide.length >= 5) break;
+      }
+    }
+    return { overflow, wide };
   });
   // +1 absorbs subpixel rounding (WCAG 1.4.10 reflow check, [8.5.6]).
-  expect(overflow, 'document should not scroll horizontally').toBeLessThanOrEqual(1);
+  expect(
+    overflow,
+    `document should not scroll horizontally (past the edge: ${wide.join(', ')})`,
+  ).toBeLessThanOrEqual(1);
 }
 
 /** [8.14.7] `expectNoHorizontalScroll` only measures `document.
