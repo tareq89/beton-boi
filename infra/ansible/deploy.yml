@@ -422,7 +422,11 @@
         # Prod (D25): app, ready, then app2, ready. A failure on app stops before app2.
         - name: Step is the app rollout
           ansible.builtin.set_fact:
-            fail_ctx: { step: ready, next: 'less {{ biddaloy_root }}/logs/{{ stack }}-failed-app.log (kept before the rollback); {{ dc_hint }} logs --tail 200 app' }
+            fail_ctx:
+              {
+                step: ready,
+                next: 'less {{ biddaloy_root }}/logs/{{ stack }}-failed-app.log (kept before the rollback); {{ dc_hint }} logs --tail 200 app',
+              }
           when: stack in app_stacks
         - name: Restart the app
           ansible.builtin.include_tasks: tasks/rolling-restart.yml
@@ -540,12 +544,15 @@
         - name: Keep the failed app's logs before the rollback replaces it
           ansible.builtin.shell: |
             umask 027
+            rm -f {{ failed_app_log }}
             {{ dc_hint }} logs --no-color --tail 300 {{ rollout | join(' ') }} > {{ failed_app_log }} 2>&1
-            chgrp {{ deploy_user }} {{ failed_app_log }}
+            chgrp -h {{ deploy_user }} {{ failed_app_log }}
           vars:
             failed_app_log: '{{ biddaloy_root }}/logs/{{ stack }}-failed-app.log'
           changed_when: false
           failed_when: false
+          # A failing task in rescue would skip the rollback below.
+          ignore_errors: true
           when: fail_step == 'ready' and not ansible_check_mode
 
         # An nginx -t failure never touched the running edge: only the files change back.
