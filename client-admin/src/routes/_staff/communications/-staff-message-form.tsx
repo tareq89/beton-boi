@@ -73,8 +73,13 @@ export function SendAudienceSwitch({
   return (
     <Tabs value={value} onValueChange={(next) => onChange(next as 'guardians' | 'staff')}>
       <TabsList aria-label={t('staffMessage.switch.label')}>
-        <TabsTrigger value="guardians">{t('staffMessage.switch.guardians')}</TabsTrigger>
-        <TabsTrigger value="staff">{t('staffMessage.switch.staff')}</TabsTrigger>
+        {/* No TabsContent: each side is its own page, so no panel id for aria-controls to name. */}
+        <TabsTrigger value="guardians" aria-controls={undefined}>
+          {t('staffMessage.switch.guardians')}
+        </TabsTrigger>
+        <TabsTrigger value="staff" aria-controls={undefined}>
+          {t('staffMessage.switch.staff')}
+        </TabsTrigger>
       </TabsList>
     </Tabs>
   );

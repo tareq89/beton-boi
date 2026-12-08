@@ -55,9 +55,16 @@ function OnlinePaymentsPage() {
       }
     >
       <TabsList aria-label={t('tabsLabel')}>
-        <TabsTrigger value="waiting">{t('tabs.waiting')}</TabsTrigger>
-        <TabsTrigger value="online">{t('tabs.online')}</TabsTrigger>
-        <TabsTrigger value="unmatched">{t('tabs.unmatched')}</TabsTrigger>
+        {/* No TabsContent (the page below is the panel), so no id for aria-controls to name. */}
+        <TabsTrigger value="waiting" aria-controls={undefined}>
+          {t('tabs.waiting')}
+        </TabsTrigger>
+        <TabsTrigger value="online" aria-controls={undefined}>
+          {t('tabs.online')}
+        </TabsTrigger>
+        <TabsTrigger value="unmatched" aria-controls={undefined}>
+          {t('tabs.unmatched')}
+        </TabsTrigger>
       </TabsList>
     </Tabs>
   );

@@ -111,7 +111,7 @@ export function MonthPicker({
   const valueYear = value ? Number(value.slice(0, 4)) : new Date().getFullYear();
   const [viewYear, setViewYear] = React.useState(valueYear);
   React.useEffect(() => setViewYear(valueYear), [valueYear]);
-  const valueId = React.useId();
+  const visibleText = value ? formatMonth(value, config) : (placeholder ?? t('date.pickMonth'));
   return (
     <Popover
       open={open}
@@ -125,13 +125,11 @@ export function MonthPicker({
         <button
           type="button"
           {...props}
-          // Same as DatePicker: the value is the description, `aria-label` the name.
-          aria-describedby={[valueId, props['aria-describedby']].filter(Boolean).join(' ')}
+          // Same as DatePicker, WCAG 2.5.3 (label in name): the field's label, then the text on screen.
+          aria-label={`${props['aria-label']}, ${visibleText}`}
           className={cn(pickerTriggerClass, !value && 'text-text-secondary', className)}
         >
-          <span id={valueId}>
-            {value ? formatMonth(value, config) : (placeholder ?? t('date.pickMonth'))}
-          </span>
+          <span>{visibleText}</span>
           <CalendarRangeIcon className="size-4 text-text-secondary" aria-hidden="true" />
         </button>
       </PopoverTrigger>

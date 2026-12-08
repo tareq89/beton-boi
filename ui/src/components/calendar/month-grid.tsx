@@ -255,6 +255,7 @@ export function MonthGrid({
               const visibleEvents = dayEvents.slice(0, maxEventsPerCell);
               const overflowCount = dayEvents.length - visibleEvents.length;
               const term = termForDay(day);
+              const dayNumber = renderDigits(String(Number(day.slice(8, 10))), config.numerals);
 
               // A `<div role="gridcell">`, not a `<button>`: it hosts one real
               // `<button>` per event chip below, and a button can't nest
@@ -270,9 +271,9 @@ export function MonthGrid({
                   data-testid={`day-cell-${day}`}
                   aria-current={isToday ? 'date' : undefined}
                   aria-selected={isSelected || undefined}
-                  aria-label={
-                    term ? `${formatDate(day, config)} (${term.name})` : formatDate(day, config)
-                  }
+                  // WCAG 2.5.3: the digit on screen leads the name as its own word ("১০ই"
+                  // alone would not count as containing "১০").
+                  aria-label={`${dayNumber} — ${formatDate(day, config)}${term ? ` (${term.name})` : ''}`}
                   onFocus={() => setFocusedDay(day)}
                   onKeyDown={(event) => handleKeyDown(event, day)}
                   onClick={() => {
@@ -298,7 +299,7 @@ export function MonthGrid({
                       !isCurrentMonth && !isSelected && 'text-text-secondary',
                     )}
                   >
-                    {renderDigits(String(Number(day.slice(8, 10))), config.numerals)}
+                    {dayNumber}
                   </span>
                   {/* Phones get dots instead of chips only when a day tap leads to the
                   day's events; otherwise the chips stay, the only way to open one. */}

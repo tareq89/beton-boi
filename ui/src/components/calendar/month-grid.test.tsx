@@ -80,7 +80,7 @@ describe('MonthGrid', () => {
     const { localeReady } = setup();
     await localeReady;
     expect(screen.getByTestId('day-cell-2026-10-08').getAttribute('aria-label')).toBe(
-      formatDate('2026-10-08', REGION_BD_EN),
+      `8 — ${formatDate('2026-10-08', REGION_BD_EN)}`,
     );
   });
 

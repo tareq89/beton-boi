@@ -44,7 +44,7 @@ async function setup(ui: React.ReactElement) {
   await view.localeReady;
 }
 
-const trigger = () => screen.getByRole('button', { name: 'Month' });
+const trigger = () => screen.getByRole('button', { name: /^Month/ });
 
 describe('MonthPicker', () => {
   it('shows the formatted value', async () => {
@@ -52,13 +52,10 @@ describe('MonthPicker', () => {
     expect(trigger().textContent).toContain(formatMonth('2026-10', REGION_BD_EN));
   });
 
-  it('the trigger announces the value as its description', async () => {
+  it('names the trigger with its label, then the value on screen (WCAG 2.5.3)', async () => {
     await setup(<Controlled initial="2026-10" />);
     expect(
-      screen.getByRole('button', {
-        name: 'Month',
-        description: formatMonth('2026-10', REGION_BD_EN),
-      }),
+      screen.getByRole('button', { name: `Month, ${formatMonth('2026-10', REGION_BD_EN)}` }),
     ).toBeTruthy();
   });
 

@@ -536,7 +536,8 @@ export function RosterCard({ sectionId }: { sectionId: string }) {
               {guardian?.phone ? (
                 <a
                   href={`tel:${guardian.phone}`}
-                  aria-label={t('callGuardian', { name: s.full_name })}
+                  // WCAG 2.5.3: the number on screen is part of the name.
+                  aria-label={`${t('callGuardian', { name: s.full_name })}, ${formatPhone(guardian.phone, region)}`}
                   className="-me-2 inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md px-2 font-medium text-primary no-underline hover:bg-muted md:h-8"
                 >
                   <PhoneIcon className="size-4" aria-hidden="true" />

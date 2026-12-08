@@ -38,7 +38,7 @@ jobs:
     # continue-on-error and skips the `failure()` uploads, so a timeout is
     # the one failure mode that yields no triage artifacts. The per-step
     # timeout below is the intended stop, this is only a backstop.
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: read
     strategy:
@@ -178,8 +178,10 @@ jobs:
       # default 30s per-test timeout plus `retries: 1` means a
       # timing-out test costs ~60s, so a shard full of them is slow in
       # exactly the situation where the report matters most.
+      # Raised to 45 on 2026-12-08: once the seed worked, sweeps ran for real and
+      # three shards took longer than 30 minutes (green shards took 19-27).
       - name: E2E tests (${{ matrix.browser }} ${{ matrix.shard }}/3)
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: yarn e2e --project=${{ matrix.browser }} --project=${{ matrix.browser }}-sweeps --shard=${{ matrix.shard }}/3
 
       - name: Upload Playwright report

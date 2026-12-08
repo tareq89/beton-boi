@@ -750,7 +750,7 @@ describe('/reports/$reportId: colours and links [8.15.42]', () => {
     const user = userEvent.setup();
     await page().findAllByText('40');
 
-    await user.click(page().getByRole('link', { name: 'See the list: Class 6, Boy (40)' }));
+    await user.click(page().getByRole('link', { name: 'See the list: Class 6, Boy — 40' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe(`/reports/${OTHER_ID}`));
     // The other report really runs for that class only, not for every class.
@@ -792,7 +792,7 @@ describe('/reports/$reportId: colours and links [8.15.42]', () => {
 
     expect(page().getAllByText('(Red)')).toHaveLength(1);
     expect(page().getByRole('region', { name: 'What the colours mean' })).toBeTruthy();
-    expect(page().getByRole('link', { name: 'See the list: Class 6, Boy (40)' })).toBeTruthy();
+    expect(page().getByRole('link', { name: 'See the list: Class 6, Boy — 40' })).toBeTruthy();
   });
 
   it('ignores a "from" that leaves the app', async () => {

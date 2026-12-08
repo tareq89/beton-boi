@@ -137,7 +137,7 @@ export function resolveDrill(
 /**
  * The cell's link as the screen needs it. A renderer asks `resolve` per cell; `href` gives a real
  * address (so "open in a new tab" works), `open` navigates inside the app, `label` is the spoken
- * name ("তালিকা দেখুন: ৬ষ্ঠ শ্রেণি, ছাত্রী (৩৮)").
+ * name ("তালিকা দেখুন: ৬ষ্ঠ শ্রেণি, ছাত্রী — ৩৮").
  */
 export interface DrillLinks {
   resolve: (cell: {
