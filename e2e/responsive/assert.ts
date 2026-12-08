@@ -38,10 +38,14 @@ export async function expectNoHorizontalScrollAtWidth(
   await page.goto(path);
   // A loader-gated route (e.g. /fees/dues) shows RoutePending, no h1, until its data lands.
   await expect(pageOrDialogHeading(page, route)).toBeVisible({ timeout: 15_000 });
-  await expectNoHorizontalScroll(page);
-  // [8.14.7] `DataTable`'s card mode exists precisely so a 320/640px page
-  // no longer needs its own inner scroll region.
-  await expectNoInnerHorizontalScroll(page);
+  // Polled for 3 s: a table can paint once before DataTable swaps to cards (its container
+  // width lands a frame later). An overflow that stays still fails.
+  await expect(async () => {
+    await expectNoHorizontalScroll(page);
+    // [8.14.7] `DataTable`'s card mode exists precisely so a 320/640px page
+    // no longer needs its own inner scroll region.
+    await expectNoInnerHorizontalScroll(page);
+  }).toPass({ timeout: 3_000 });
 }
 
 /** Render smoke at a given viewport width — proves the route renders at

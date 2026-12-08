@@ -79,6 +79,9 @@ for (const { locale, theme } of VARIANTS) {
         } else {
           test.use({ ...loggedIn(route.role as SeedRole), e2eLocale: locale });
         }
+        // The trial-details opener patches /onboarding/status with page.route, which never
+        // sees a request the service worker answers.
+        if (route.path === '/dashboard') test.use({ serviceWorkers: 'block' });
 
         test('has zero axe violations', async ({ page, request }) => {
           skipIfKnown('axe', route.path);

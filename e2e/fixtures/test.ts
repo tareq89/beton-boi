@@ -152,13 +152,16 @@ export const test = base.extend<
     webkitKeepsRotatedCookie: void;
   }
 >({
-  // Playwright's WebKit never stores a `Secure` cookie set over http://localhost, so the
-  // rotated `__Host-refresh_token` from /auth/refresh is dropped and the next page load
-  // presents the spent token and lands on sign-in. Copy each rotated cookie into the
-  // context by hand. Test-only: production is HTTPS, and the server cookie stays Secure.
+  // Playwright's WebKit never sends a `Secure` cookie to http://localhost (CI runs the app
+  // over plain http), so without this every WebKit test silently ran signed out: the first
+  // /auth/refresh had no cookie, and sweeps scanned the sign-in page. For WebKit only, the
+  // fixture hands the browser non-Secure copies: the login cookies (storageState below) and
+  // each rotated `__Host-refresh_token` the server sets. Test-only; the server cookie stays
+  // Secure, and production is HTTPS.
   webkitKeepsRotatedCookie: [
     async ({ context, browserName, baseURL }, use) => {
       if (browserName === 'webkit' && baseURL) {
+        const domain = new URL(baseURL).hostname;
         context.on('response', async (response) => {
           if (!/\/api\/v1\/auth\//.test(response.url())) return;
           const setCookie = await response.headerValue('set-cookie').catch(() => null);
@@ -166,16 +169,16 @@ export const test = base.extend<
           if (!match) return;
           await context
             .addCookies([
-              match[1]
-                ? {
-                    name: '__Host-refresh_token',
-                    value: match[1],
-                    url: baseURL,
-                    httpOnly: true,
-                    secure: true,
-                    sameSite: 'Strict',
-                  }
-                : { name: '__Host-refresh_token', value: '', url: baseURL, expires: 1 },
+              {
+                name: '__Host-refresh_token',
+                value: match[1] ?? '',
+                domain,
+                path: '/',
+                httpOnly: true,
+                secure: false,
+                sameSite: 'Strict',
+                ...(match[1] ? {} : { expires: 1 }),
+              },
             ])
             .catch(() => undefined);
         });
@@ -206,7 +209,7 @@ export const test = base.extend<
   baseURL: async ({ baseURL, e2eCockpit }, use) => {
     await use(e2eCockpit ? COCKPIT_URL : baseURL);
   },
-  storageState: async ({ e2eRole, e2eTenant, e2eLocale, e2eCockpit }, use) => {
+  storageState: async ({ e2eRole, e2eTenant, e2eLocale, e2eCockpit, browserName }, use) => {
     if (e2eCockpit) {
       await use(await cockpitLogin(e2eLocale));
       return;
@@ -227,7 +230,13 @@ export const test = base.extend<
       });
       return;
     }
-    await use(await freshLogin(e2eRole, e2eTenant, e2eLocale));
+    const state = await freshLogin(e2eRole, e2eTenant, e2eLocale);
+    // WebKit: see webkitKeepsRotatedCookie above.
+    await use(
+      browserName === 'webkit'
+        ? { ...state, cookies: state.cookies.map((c) => ({ ...c, secure: false })) }
+        : state,
+    );
   },
 });
 
