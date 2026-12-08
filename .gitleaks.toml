@@ -15,6 +15,7 @@ paths = [
   # Throwaway SETTINGS_ENCRYPTION_KEY the CI jobs give their own empty database.
   '''^\.github/workflows/ci\.yml$''',
   '''^\.github/workflows/nightly-quality\.yml$''',
+  '''^\.github/workflows/nightly-e2e\.yml$''',
   # Fixtures, in test files and scripts.
   '''.*\.test\.(ts|tsx|sh)$''',
   '''.*\.spec\.mjs$''',

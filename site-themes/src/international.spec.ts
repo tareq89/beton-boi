@@ -31,8 +31,10 @@ describe('international manifest', () => {
     const body = INTERNATIONAL_THEME.sections
       .find((s) => s.key === 'academics')!
       .fields.find((f) => f.key === 'body')!.defaults!;
-    expect(body.en!.split('\n\n')).toHaveLength(6);
-    expect(body.bn!.split('\n\n')).toHaveLength(6);
+    // Same as the renderer: whitespace-only paragraphs are dropped.
+    const blocks = (text: string) => text.split(/\n\s*\n/).filter((b) => b.trim());
+    expect(blocks(body.en!)).toHaveLength(6);
+    expect(blocks(body.bn!)).toHaveLength(6);
   });
 
   for (const p of INTERNATIONAL_THEME.palettes) {
