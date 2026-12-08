@@ -251,9 +251,11 @@ export function RegisterDetailsForm({
                         i % 2 === 0 ? (
                           part
                         ) : (
-                          <button
+                          // A real link inside the sentence (WCAG 2.5.8 inline exception, and
+                          // "open in a new tab" works); a plain click opens the dialog instead.
+                          <a
                             key={part}
-                            type="button"
+                            href={`/legal/${part}`}
                             className="text-primary underline underline-offset-2"
                             onClick={(e) => {
                               e.preventDefault();
@@ -262,7 +264,7 @@ export function RegisterDetailsForm({
                             }}
                           >
                             {t(`legal:docs.${part}`)}
-                          </button>
+                          </a>
                         ),
                       )}
                   </span>

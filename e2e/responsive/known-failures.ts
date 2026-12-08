@@ -38,7 +38,6 @@ const KNOWN: Record<Kind, Record<string, string>> = {
     '/results/$examId/$studentId': NO_FIXTURE,
   },
   target24: {
-    '/academic-years/$academicYearId': 'link under 24px on the year detail page',
     '/website/design': 'design preview link 294x17 once the theme cards have rendered',
     '/marks/$examId/$sectionId/$subjectId': NO_FIXTURE,
     '/results/$examId/$studentId': NO_FIXTURE,

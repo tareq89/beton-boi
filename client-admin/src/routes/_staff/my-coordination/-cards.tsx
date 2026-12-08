@@ -58,7 +58,7 @@ export function ClassCard({
           <Link
             to="/students"
             search={{ class_id: cls.class_id }}
-            className="text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline md:min-h-0"
           >
             {t('seeStudents')}
           </Link>

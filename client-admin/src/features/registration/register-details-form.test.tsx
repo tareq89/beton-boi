@@ -50,7 +50,7 @@ describe('RegisterDetailsForm', () => {
   it('opens the documents on the tapped tab without ticking, then Agree ticks and refocuses the box', async () => {
     const { user } = setup();
     const box = await screen.findByRole('checkbox');
-    await user.click(screen.getByRole('button', { name: 'Terms' }));
+    await user.click(screen.getByRole('link', { name: 'Terms' }));
     expect(box.getAttribute('aria-checked')).toBe('false');
     expect(screen.getByRole('tab', { name: 'Terms', selected: true })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Agree' }));
@@ -61,7 +61,7 @@ describe('RegisterDetailsForm', () => {
   it('opens the Privacy tab from its own link, and closing returns focus to the box', async () => {
     const { user } = setup();
     const box = await screen.findByRole('checkbox');
-    await user.click(screen.getByRole('button', { name: 'Privacy policy' }));
+    await user.click(screen.getByRole('link', { name: 'Privacy policy' }));
     expect(screen.getByRole('tab', { name: 'Privacy policy', selected: true })).toBeTruthy();
     await user.keyboard('{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(box));

@@ -149,7 +149,7 @@ test.describe('legal acceptance', () => {
 
       const box = page.getByRole('checkbox', { name: new RegExp(bnLegal.docs.terms) });
       await expect(box).not.toBeChecked();
-      await page.getByRole('button', { name: bnLegal.docs.terms, exact: true }).click();
+      await page.getByRole('link', { name: bnLegal.docs.terms, exact: true }).click();
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       await dialog.getByRole('button', { name: bnLegal.dialog.agree, exact: true }).click();

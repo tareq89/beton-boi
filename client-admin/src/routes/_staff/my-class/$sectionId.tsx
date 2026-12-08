@@ -152,7 +152,7 @@ function MyClassSectionPage() {
           </span>
         </div>
       </header>
-      <div className="grid items-start gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
         <AbsenteesCard sectionId={sectionId} />
         {canManageArrival && <ArrivalNoticesCard sectionId={sectionId} />}
         {canSetGroups && <GroupsPendingCards sectionId={sectionId} />}

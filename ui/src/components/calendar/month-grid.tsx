@@ -271,9 +271,6 @@ export function MonthGrid({
                   data-testid={`day-cell-${day}`}
                   aria-current={isToday ? 'date' : undefined}
                   aria-selected={isSelected || undefined}
-                  // WCAG 2.5.3: the digit on screen leads the name as its own word ("১০ই"
-                  // alone would not count as containing "১০").
-                  aria-label={`${dayNumber} — ${formatDate(day, config)}${term ? ` (${term.name})` : ''}`}
                   onFocus={() => setFocusedDay(day)}
                   onKeyDown={(event) => handleKeyDown(event, day)}
                   onClick={() => {
@@ -300,6 +297,12 @@ export function MonthGrid({
                     )}
                   >
                     {dayNumber}
+                  </span>
+                  {/* The full date as hidden text, not an aria-label: the cell's name then
+                  comes from its content and still holds every chip on screen (WCAG 2.5.3). */}
+                  <span className="sr-only">
+                    {formatDate(day, config)}
+                    {term ? ` (${term.name})` : ''}
                   </span>
                   {/* Phones get dots instead of chips only when a day tap leads to the
                   day's events; otherwise the chips stay, the only way to open one. */}

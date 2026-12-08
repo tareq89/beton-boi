@@ -82,7 +82,7 @@ function MyClassPending() {
   return <RoutePending variant="list" label={t('loading')} />;
 }
 
-const GRID = 'grid gap-3 md:grid-cols-2 xl:grid-cols-3';
+const GRID = 'grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3';
 
 function MyClassPickerPage() {
   const { t } = useTranslation('myClass');

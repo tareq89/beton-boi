@@ -33,7 +33,7 @@ export function ClassesTab({ academicYearId }: ClassesTabProps) {
         <Link
           to="/classes/$classId"
           params={{ classId: klass.id }}
-          className="font-medium text-text-primary hover:text-primary"
+          className="inline-flex min-h-11 items-center font-medium text-text-primary hover:text-primary md:min-h-6"
         >
           {klass.name}
         </Link>

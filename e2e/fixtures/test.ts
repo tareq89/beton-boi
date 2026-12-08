@@ -146,8 +146,44 @@ export interface AuthOptions {
 }
 
 export const test = base.extend<
-  AuthOptions & { schoolSettingsShared: void; schoolSettingsMode: 'shared' | 'exclusive' }
+  AuthOptions & {
+    schoolSettingsShared: void;
+    schoolSettingsMode: 'shared' | 'exclusive';
+    webkitKeepsRotatedCookie: void;
+  }
 >({
+  // Playwright's WebKit never stores a `Secure` cookie set over http://localhost, so the
+  // rotated `__Host-refresh_token` from /auth/refresh is dropped and the next page load
+  // presents the spent token and lands on sign-in. Copy each rotated cookie into the
+  // context by hand. Test-only: production is HTTPS, and the server cookie stays Secure.
+  webkitKeepsRotatedCookie: [
+    async ({ context, browserName, baseURL }, use) => {
+      if (browserName === 'webkit' && baseURL) {
+        context.on('response', async (response) => {
+          if (!/\/api\/v1\/auth\//.test(response.url())) return;
+          const setCookie = await response.headerValue('set-cookie').catch(() => null);
+          const match = setCookie?.match(/__Host-refresh_token=([^;]*)/);
+          if (!match) return;
+          await context
+            .addCookies([
+              match[1]
+                ? {
+                    name: '__Host-refresh_token',
+                    value: match[1],
+                    url: baseURL,
+                    httpOnly: true,
+                    secure: true,
+                    sameSite: 'Strict',
+                  }
+                : { name: '__Host-refresh_token', value: '', url: baseURL, expires: 1 },
+            ])
+            .catch(() => undefined);
+        });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
   // Every spec reads module visibility / the school's words, so each test holds the school-settings
   // lock shared; the journeys that change them hold it exclusively (settings-lock.ts).
   schoolSettingsMode: ['shared', { option: true }],
