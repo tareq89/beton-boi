@@ -94,24 +94,38 @@ export function useOrganisationVocabulary() {
 export const classKeys = createEntityKeys<ClassListFilters>('classes');
 
 /** Bare `useClasses()` (a filter dropdown's "All classes" list, e.g.
- * `dues.tsx`, `students/index.tsx`) never sets `page`/`limit` — a school's
- * whole class list comfortably fits one page at this generous default, so
- * those callers don't need to wire pagination through a `<select>`.
+ * `dues.tsx`, `students/index.tsx`) never sets `page`/`limit`, so it gets
+ * every class: page 1 at this size, plus any further pages, joined into one
+ * list. A picker capped at the first 100 silently hides the rest (the nightly
+ * e2e DB passed 100 and keyboard specs could not find their new class).
  * `academic_year_id`-scoped callers (the Academic Year detail page's
- * Classes tab) pass their own `page`/`limit` to page through a year that
- * genuinely has more classes than the default ceiling. */
+ * Classes tab) pass their own `page`/`limit` and get just that page. */
 const CLASS_FILTER_LIMIT = 100;
 
 export function classesQueryOptions(filters: ClassListFilters = {}) {
   const params = { limit: CLASS_FILTER_LIMIT, ...filters };
   const queryKey = classKeys.list(params);
+  const wantsAll = filters.page === undefined && filters.limit === undefined;
   return queryOptions({
     queryKey,
     // [8.12.3] offline read cache — see `studentsQueryOptions`.
     queryFn: offlineCachedQueryFn<PaginatedClasses>({
       entity: 'classes',
       queryKey,
-      fetch: (signal) => apiClient.get<PaginatedClasses>('/classes', { params, signal }),
+      fetch: async (signal) => {
+        const first = await apiClient.get<PaginatedClasses>('/classes', { params, signal });
+        if (!wantsAll || first.data.totalPages <= 1) return first;
+        const rest = await Promise.all(
+          Array.from({ length: first.data.totalPages - 1 }, (_, i) =>
+            apiClient.get<PaginatedClasses>('/classes', {
+              params: { ...params, page: i + 2 },
+              signal,
+            }),
+          ),
+        );
+        const data = [first.data.data, ...rest.map((res) => res.data.data)].flat();
+        return { ...first, data: { ...first.data, data, page: 1, totalPages: 1 } };
+      },
     }),
     retry: shouldRetryQuery,
     // [8.14.6] Filter/page/sort changes keep the previous page's rows on
