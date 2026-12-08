@@ -153,36 +153,38 @@ export const test = base.extend<
   }
 >({
   // Playwright's WebKit never sends a `Secure` cookie to http://localhost (CI runs the app
-  // over plain http), so without this every WebKit test silently ran signed out: the first
-  // /auth/refresh had no cookie, and sweeps scanned the sign-in page. For WebKit only, the
-  // fixture hands the browser non-Secure copies: the login cookies (storageState below) and
-  // each rotated `__Host-refresh_token` the server sets. Test-only; the server cookie stays
-  // Secure, and production is HTTPS.
+  // over plain http), and Linux WebKit also refuses a `__Host-` cookie without `Secure`. So
+  // every WebKit test silently ran signed out: /auth/refresh had no cookie and the sweeps
+  // scanned the sign-in page. For WebKit only, the fixture keeps the refresh token itself:
+  // it adds it to each /auth/ request and takes the rotated one from each Set-Cookie.
+  // Test-only; the server cookie and production (HTTPS) are unchanged.
   webkitKeepsRotatedCookie: [
-    async ({ context, browserName, baseURL }, use) => {
-      if (browserName === 'webkit' && baseURL) {
-        const domain = new URL(baseURL).hostname;
-        context.on('response', async (response) => {
-          if (!/\/api\/v1\/auth\//.test(response.url())) return;
-          const setCookie = await response.headerValue('set-cookie').catch(() => null);
-          const match = setCookie?.match(/__Host-refresh_token=([^;]*)/);
-          if (!match) return;
-          await context
-            .addCookies([
-              {
-                name: '__Host-refresh_token',
-                value: match[1] ?? '',
-                domain,
-                path: '/',
-                httpOnly: true,
-                secure: false,
-                sameSite: 'Strict',
-                ...(match[1] ? {} : { expires: 1 }),
-              },
-            ])
-            .catch(() => undefined);
-        });
-      }
+    async ({ context, browserName, storageState }, use) => {
+      if (browserName !== 'webkit') return use();
+      const NAME = '__Host-refresh_token';
+      const initial =
+        typeof storageState === 'object' && storageState
+          ? storageState.cookies?.find((c) => c.name === NAME)?.value
+          : undefined;
+      let token: string | undefined = initial;
+      const take = (setCookie: string | null | undefined) => {
+        const match = setCookie?.match(/__Host-refresh_token=([^;]*)/);
+        if (match) token = match[1] || undefined;
+      };
+      // Any route that rotates the cookie (auth, account access) updates the token.
+      context.on('response', async (response) => {
+        if (!response.url().includes('/api/v1/')) return;
+        take(await response.headerValue('set-cookie').catch(() => null));
+      });
+      await context.route('**/api/v1/auth/**', async (route) => {
+        const headers = { ...route.request().headers() };
+        if (token) {
+          headers['cookie'] = [headers['cookie'], `${NAME}=${token}`].filter(Boolean).join('; ');
+        }
+        const response = await route.fetch({ headers });
+        take(response.headers()['set-cookie']);
+        await route.fulfill({ response });
+      });
       await use();
     },
     { auto: true },
@@ -209,7 +211,7 @@ export const test = base.extend<
   baseURL: async ({ baseURL, e2eCockpit }, use) => {
     await use(e2eCockpit ? COCKPIT_URL : baseURL);
   },
-  storageState: async ({ e2eRole, e2eTenant, e2eLocale, e2eCockpit, browserName }, use) => {
+  storageState: async ({ e2eRole, e2eTenant, e2eLocale, e2eCockpit }, use) => {
     if (e2eCockpit) {
       await use(await cockpitLogin(e2eLocale));
       return;
@@ -230,13 +232,7 @@ export const test = base.extend<
       });
       return;
     }
-    const state = await freshLogin(e2eRole, e2eTenant, e2eLocale);
-    // WebKit: see webkitKeepsRotatedCookie above.
-    await use(
-      browserName === 'webkit'
-        ? { ...state, cookies: state.cookies.map((c) => ({ ...c, secure: false })) }
-        : state,
-    );
+    await use(await freshLogin(e2eRole, e2eTenant, e2eLocale));
   },
 });
 
