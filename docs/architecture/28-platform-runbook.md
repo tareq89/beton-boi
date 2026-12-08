@@ -1364,12 +1364,22 @@ sequenceDiagram
 
 1. Put real contacts in `COCKPIT_OWNER_*` ([Part 8](#part-8-secrets)), commit, merge, redeploy. Both owners need an email and a phone in E.164 form, for example `+8801XXXXXXXXX`.
 
-   > **Use an address no school knows.** An owner's email must not belong to a school member, be
-   > suspended or deleted, and its phone must not belong to another user. If it does, the app
-   > refuses to boot with `COCKPIT_OWNER_1 conflicts with an existing account`; the deploy then
-   > stops at `ready` ("app was not ready after 120 s") and rolls back. Seen on prod: the owner's
-   > email was the SUPER_ADMIN of the first-install "Default School". Fix: use another email, or
-   > soft-delete that `user_tenants` row. Find the clash with `docker logs prod-app-1`.
+   > **Use an email and a phone no account has.** Otherwise the app can refuse to boot with
+   > `COCKPIT_OWNER_<n> conflicts with an existing account`; the deploy then stops at `ready`
+   > ("app was not ready after 120 s") and rolls back. Find the slot with
+   > `docker logs <stack>-app-1` (`<stack>` is `prod` or `staging`).
+   >
+   > | The clash                                               | Fix                         |
+   > | ------------------------------------------------------- | --------------------------- |
+   > | The email or phone belongs to a deleted account         | Replace that email or phone |
+   > | The phone belongs to a different account than the email | Use another phone           |
+   > | The email's account is suspended or not active          | Use another email and phone |
+   > | The email's account is a member of a school             | Use another email and phone |
+   >
+   > Do not remove the school membership to free an email: if it is the school's only
+   > `SUPER_ADMIN`, nobody can administer that school. Seen on prod: the owner's email was the
+   > `SUPER_ADMIN` of the first-install "Default School".
+
 2. Each owner opens `https://$COCKPIT_DOMAIN`, presses **Forgot your password?**, types their email, and opens the link that arrives.
 3. They sign in with the new password, type the **SMS code and the email code**, add the authenticator app, and **save the ten recovery codes**: two places, away from the phone (a password manager and a paper in a safe). The codes are shown only once.
 4. Check from the other owner's session: **Platform owners** shows the first owner with **Two-step sign-in: On**.
