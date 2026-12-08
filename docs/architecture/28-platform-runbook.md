@@ -1366,14 +1366,15 @@ sequenceDiagram
 
    > **Use an email and a phone no account has.** Otherwise the app can refuse to boot with
    > `COCKPIT_OWNER_<n> conflicts with an existing account`; the deploy then stops at `ready`
-   > ("app was not ready after 120 s") and rolls back. Find the slot with `docker logs prod-app-1`.
+   > ("app was not ready after 120 s") and rolls back. Find the slot with
+   > `docker logs <stack>-app-1` (`<stack>` is `prod` or `staging`).
    >
    > | The clash                                               | Fix                         |
    > | ------------------------------------------------------- | --------------------------- |
    > | The email or phone belongs to a deleted account         | Replace that email or phone |
    > | The phone belongs to a different account than the email | Use another phone           |
-   > | The email's account is suspended or not active          | Use another email           |
-   > | The email's account is a member of a school             | Use another email           |
+   > | The email's account is suspended or not active          | Use another email and phone |
+   > | The email's account is a member of a school             | Use another email and phone |
    >
    > Do not remove the school membership to free an email: if it is the school's only
    > `SUPER_ADMIN`, nobody can administer that school. Seen on prod: the owner's email was the
