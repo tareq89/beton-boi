@@ -1,4 +1,4 @@
-import { request, test as base } from '@playwright/test';
+import { request, test as base, type Route } from '@playwright/test';
 
 import { SEED_PASSWORD_ENV, SEED_ROLE_EMAILS, type SeedRole } from '../seed-contract';
 import { cockpitSignIn } from '../api';
@@ -177,14 +177,26 @@ export const test = base.extend<
         take(await response.headerValue('set-cookie').catch(() => null));
       });
       await context.route('**/api/v1/auth/**', async (route) => {
+        // The context can close while a request is in flight (test end): nothing left to answer.
+        try {
+          await answer(route);
+        } catch (error) {
+          if (!/disposed|closed/i.test(String(error))) throw error;
+        }
+      });
+      async function answer(route: Route) {
         const headers = { ...route.request().headers() };
         if (token) {
           headers['cookie'] = [headers['cookie'], `${NAME}=${token}`].filter(Boolean).join('; ');
         }
         const response = await route.fetch({ headers });
         take(response.headers()['set-cookie']);
-        await route.fulfill({ response });
-      });
+        // The fixture holds the token, so the browser never needs the cookie: a fulfilled
+        // Set-Cookie for a Secure cookie over http crashed WebKit's network process.
+        const responseHeaders = { ...response.headers() };
+        delete responseHeaders['set-cookie'];
+        await route.fulfill({ response, headers: responseHeaders });
+      }
       await use();
     },
     { auto: true },
