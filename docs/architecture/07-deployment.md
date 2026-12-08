@@ -471,7 +471,8 @@ Next:      docker compose -p prod run --rm migrate node server/dist/scripts/migr
 
 If anything fails after pre-flight, the playbook puts the previous `.env`
 back, pins the previous version (the last `ok` line in `deploys.log`), and
-restarts on it. Migrations stay applied.
+restarts on it. Migrations stay applied. A failure at `ready` first saves the
+failed app's logs to `/opt/biddaloy/logs/<stack>-failed-app.log` on the VM.
 
 The deploy never runs `compose up` without naming services: a bare `up`
 would start the one-off job containers that `COMPOSE_PROFILES` switches on.

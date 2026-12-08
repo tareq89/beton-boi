@@ -27,7 +27,11 @@ q 'CREATE TABLE platform_admins (user_id int NOT NULL); INSERT INTO platform_adm
 want 0 "platform owners only"
 q 'INSERT INTO users VALUES (3)'
 want 1 "no user_tenants table yet: a non-owner counts"
-q 'ALTER TABLE users ADD deleted_at timestamptz; CREATE TABLE user_tenants (user_id int NOT NULL, deleted_at timestamptz)'
+q 'ALTER TABLE users ADD deleted_at timestamptz; CREATE TABLE user_tenants (user_id int NOT NULL)'
+want 0 "user_tenants without deleted_at yet (between the migrations): a user in no school does not count"
+q 'INSERT INTO user_tenants VALUES (3)'
+want 1 "user_tenants without deleted_at yet: a school member counts"
+q 'DELETE FROM user_tenants; ALTER TABLE user_tenants ADD deleted_at timestamptz'
 want 0 "a user in no school does not count"
 q 'INSERT INTO user_tenants VALUES (3, NULL)'
 want 1 "an active school member counts"

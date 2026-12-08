@@ -1366,8 +1366,10 @@ sequenceDiagram
 
    > **Use an email and a phone no account has.** Otherwise the app can refuse to boot with
    > `COCKPIT_OWNER_<n> conflicts with an existing account`; the deploy then stops at `ready`
-   > ("app was not ready after 120 s") and rolls back. Find the slot with
-   > `docker logs <stack>-app-1` (`<stack>` is `prod` or `staging`).
+   > ("app was not ready after 120 s") and rolls back. Find the slot in
+   > `/opt/biddaloy/logs/<stack>-failed-app.log` (`<stack>` is `prod` or `staging`): the deploy saves
+   > the failed app's logs there before the rollback replaces the container. On a first install there
+   > is no rollback, so `docker logs <stack>-app-1` shows it too.
    >
    > | The clash                                               | Fix                         |
    > | ------------------------------------------------------- | --------------------------- |

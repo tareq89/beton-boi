@@ -97,7 +97,8 @@
       query_to_xml('select count(*) c from public.users', false, true, '')))[1]::text::int END
     # School users only, for the smoke gate: not a platform owner (the app creates them at boot,
     # Epic 98), not deleted, and an active member of some school. Anyone else cannot be one of the
-    # SMOKE_* school logins. A table that does not exist yet (before the migration) filters nothing.
+    # SMOKE_* school logins. A table or column that does not exist yet (before its migration)
+    # filters nothing; user_tenants.deleted_at came later (OnboardingFoundation) than the table.
     school_users_sql: >-
       SELECT CASE WHEN to_regclass('public.users') IS NULL THEN 0 ELSE (xpath('/row/c/text()',
       query_to_xml('select count(*) c from public.users u where true'
@@ -105,7 +106,9 @@
       ' and not exists (select 1 from public.platform_admins p where p.user_id = u.id)' END
       || CASE WHEN to_regclass('public.user_tenants') IS NULL THEN '' ELSE
       ' and u.deleted_at is null and exists (select 1 from public.user_tenants t
-      where t.user_id = u.id and t.deleted_at is null)' END,
+      where t.user_id = u.id' || CASE WHEN EXISTS (SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'user_tenants' AND column_name = 'deleted_at')
+      THEN ' and t.deleted_at is null' ELSE '' END || ')' END,
       false, true, '')))[1]::text::int END
     psql_users_sh: 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tAc "$1"'
     # Same, on the maintenance db (staging: the active db may not exist yet).
@@ -419,7 +422,7 @@
         # Prod (D25): app, ready, then app2, ready. A failure on app stops before app2.
         - name: Step is the app rollout
           ansible.builtin.set_fact:
-            fail_ctx: { step: ready, next: '{{ dc_hint }} logs --tail 200 app' }
+            fail_ctx: { step: ready, next: 'less {{ biddaloy_root }}/logs/{{ stack }}-failed-app.log (kept before the rollback); {{ dc_hint }} logs --tail 200 app' }
           when: stack in app_stacks
         - name: Restart the app
           ansible.builtin.include_tasks: tasks/rolling-restart.yml
@@ -530,6 +533,20 @@
             failed_item: >-
               {{ (ansible_failed_result.results | default([]) | selectattr('failed', 'defined')
                   | selectattr('failed') | list | first) | default(ansible_failed_result) }}
+
+        # The rollback recreates the app, which loses the failed container's logs: keep them first.
+        # To a file only (0640, like <stack>-last-deploy.log): the deploy output reaches a public CI
+        # summary and Telegram, and app logs can hold personal data (08-security rule 13).
+        - name: Keep the failed app's logs before the rollback replaces it
+          ansible.builtin.shell: |
+            umask 027
+            {{ dc_hint }} logs --no-color --tail 300 {{ rollout | join(' ') }} > {{ failed_app_log }} 2>&1
+            chgrp {{ deploy_user }} {{ failed_app_log }}
+          vars:
+            failed_app_log: '{{ biddaloy_root }}/logs/{{ stack }}-failed-app.log'
+          changed_when: false
+          failed_when: false
+          when: fail_step == 'ready' and not ansible_check_mode
 
         # An nginx -t failure never touched the running edge: only the files change back.
         - name: Put the previous .env and secret files back after an nginx check failure
