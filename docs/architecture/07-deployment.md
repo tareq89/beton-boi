@@ -449,8 +449,9 @@ run. The rule keys off the data, not the log: the backup runs whenever the
 volume `prod_pgdata` exists. `--skip-backup` is for the rare second deploy a
 few minutes after a good one.
 
-**When the login checks are skipped.** While the database has no school user
-(platform owners do not count), prod and staging run health only and say so.
+**When the login checks are skipped.** While the database has no school user (a live account with an
+active school membership; platform owners do not count), prod and staging run health only and
+say so.
 
 **Smoke runs on the VM.** After the rollout, `scripts/smoke-post-deploy.mjs`
 runs from the app image on `biddaloy-edge` against `http://<stack>-app:3000`
@@ -470,7 +471,8 @@ Next:      docker compose -p prod run --rm migrate node server/dist/scripts/migr
 
 If anything fails after pre-flight, the playbook puts the previous `.env`
 back, pins the previous version (the last `ok` line in `deploys.log`), and
-restarts on it. Migrations stay applied.
+restarts on it. Migrations stay applied. A failure at `ready` first saves the
+failed app's logs to `/opt/biddaloy/logs/<stack>-failed-app.log` on the VM.
 
 The deploy never runs `compose up` without naming services: a bare `up`
 would start the one-off job containers that `COMPOSE_PROFILES` switches on.
