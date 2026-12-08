@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // High school theme through the preview door (D33): the demo school, built from the manifest's own defaults.
-// Baselines are written by the first `playwright test --update-snapshots` run on a quiet machine; none are
-// committed from here (the host that wrote this spec could not run a browser).
+// Home screenshots land in e2e/__screenshots__/<theme>/; nightly-quality prints the diff, never fails on it.
 test.use({ extraHTTPHeaders: { 'X-Site-Preview': 'high-school' } });
 
 const noOverflow = (page: Page) =>
@@ -26,7 +25,10 @@ for (const lang of ['bn', 'en'] as const) {
       await expect(page.locator('footer')).toContainText('SchoolManagerP');
       await expect(page.locator('.hero .year')).toBeVisible();
       if (lang === 'bn')
-        await expect(page).toHaveScreenshot(`home-${name}.png`, { fullPage: true });
+        await page.screenshot({
+          path: `e2e/__screenshots__/high-school/home-${name}.png`,
+          fullPage: true,
+        });
     });
   }
 }

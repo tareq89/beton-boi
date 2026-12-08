@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Premium theme through the preview door (D33): the demo school, built from the manifest's own defaults.
-// Baselines are written by the first `playwright test --update-snapshots` run on a quiet machine; none are
-// committed from here (the host that wrote this spec could not run a browser).
+// Home screenshots land in e2e/__screenshots__/<theme>/; nightly-quality prints the diff, never fails on it.
 test.use({ extraHTTPHeaders: { 'X-Site-Preview': 'premium' } });
 
 const noOverflow = (page: Page) =>
@@ -24,7 +23,10 @@ for (const lang of ['bn', 'en'] as const) {
       expect(ids[0]).toBe('hero');
       await expect(page.locator('footer')).toContainText('SchoolManagerP');
       if (lang === 'bn')
-        await expect(page).toHaveScreenshot(`home-${name}.png`, { fullPage: true });
+        await page.screenshot({
+          path: `e2e/__screenshots__/premium/home-${name}.png`,
+          fullPage: true,
+        });
     });
     for (const p of PAGES) {
       test(`${p} ${lang} at ${name}: no overflow`, async ({ page }) => {

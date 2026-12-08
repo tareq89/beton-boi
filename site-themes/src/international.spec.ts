@@ -27,6 +27,14 @@ describe('international manifest', () => {
     expect(INTERNATIONAL_THEME.fonts.en.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('ships a six-step academics pathway in both languages', () => {
+    const body = INTERNATIONAL_THEME.sections
+      .find((s) => s.key === 'academics')!
+      .fields.find((f) => f.key === 'body')!.defaults!;
+    expect(body.en!.split('\n\n')).toHaveLength(6);
+    expect(body.bn!.split('\n\n')).toHaveLength(6);
+  });
+
   for (const p of INTERNATIONAL_THEME.palettes) {
     it(`palette ${p.id} passes WCAG AA`, () => {
       const v = p.vars;

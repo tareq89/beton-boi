@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { PublicSiteController } from './public-site.controller';
 import supertest = require('supertest');
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -462,7 +463,7 @@ describe('Public website results (e2e)', () => {
     // is asserted as a constant on both handlers, the same way the enquiry e2e does.
     it('both routes are wired to the 30/min per IP tier', () => {
       expect(PUBLIC_RESULTS_RATE_LIMIT).toEqual({ limit: 30, ttl: 60_000 });
-      const proto = require('./public-site.controller').PublicSiteController.prototype;
+      const proto = PublicSiteController.prototype;
       for (const name of ['resultsTable', 'resultDetail']) {
         const handler = Object.getOwnPropertyDescriptor(proto, name)!.value;
         expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(30);

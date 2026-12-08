@@ -100,6 +100,8 @@ jobs:
       # step-up's 5-per-15-min verification budget (step-up.service.ts). Raised
       # for this job only; the server default stays 5.
       STEP_UP_RATE_LIMIT_MAX_ATTEMPTS: '1000'
+      # The seed's cockpit owner stores an encrypted TOTP secret. Same throwaway key as ci.yml.
+      SETTINGS_ENCRYPTION_KEY: YmSqNpwxzusjAF12JSD+JNe+3LXrbNJiQza2yTnQyR0=
       NODE_ENV: test
       SEED_ADMIN_PASSWORD: ci-e2e-seed-password-123
       # [15.5] See ci.yml's "integration"/"e2e" jobs — `StorageModule` is a

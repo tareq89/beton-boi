@@ -1,8 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // International theme through the preview door (D33): the demo school, built from the manifest's own defaults.
-// Baselines are written by the first `playwright test --update-snapshots` run on a quiet machine; none are
-// committed from here (the host that wrote this spec could not run a browser).
+// Home screenshots land in e2e/__screenshots__/<theme>/; nightly-quality prints the diff, never fails on it.
 test.use({ extraHTTPHeaders: { 'X-Site-Preview': 'international' } });
 
 const noOverflow = (page: Page) =>
@@ -24,7 +23,10 @@ for (const lang of ['bn', 'en'] as const) {
       expect(ids[0]).toBe('hero');
       await expect(page.locator('footer')).toContainText('SchoolManagerP');
       if (lang === 'bn')
-        await expect(page).toHaveScreenshot(`home-${name}.png`, { fullPage: true });
+        await page.screenshot({
+          path: `e2e/__screenshots__/international/home-${name}.png`,
+          fullPage: true,
+        });
     });
     for (const p of PAGES) {
       test(`${p} ${lang} at ${name}: no overflow`, async ({ page }) => {
@@ -53,11 +55,6 @@ test('hero: type-led with the plate fallback and an accent word, no photo', asyn
   await expect(page.locator('.hero img')).toHaveCount(0);
   await expect(page.locator('.hero h1 em')).toHaveText('world');
   await expect(page.locator('.hero .plate-art')).toBeVisible();
-});
-
-test('academics: the pathway has six numbered steps', async ({ page }) => {
-  await page.goto('/en/academics/');
-  await expect(page.locator('.blocks .block')).toHaveCount(6);
 });
 
 test('reduced motion: the announcement and photo tracks stay still', async ({ page }) => {

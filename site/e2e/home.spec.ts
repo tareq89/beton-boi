@@ -44,6 +44,8 @@ test('marquee pauses on hover; carousel advances; disabled item hidden', async (
   );
   await page.goto('/bn/');
   const track = page.locator('.ann-track');
+  // The bar sits at the top, where a headless Linux pointer starts out: move off it first.
+  await page.mouse.move(0, 500);
   await expect(track).toHaveCSS('animation-play-state', 'running');
   await page.locator('.ann').hover();
   await expect(track).toHaveCSS('animation-play-state', 'paused');
