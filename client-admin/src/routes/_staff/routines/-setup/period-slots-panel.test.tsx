@@ -123,7 +123,7 @@ describe('PeriodSlotsPanel', () => {
     const { rerender } = renderPanel({ shifts: [SHIFT, SHIFT_B] });
 
     await screen.findAllByRole('combobox', { name: `Starts, row ${ROW1}` });
-    expect(saveButton().disabled).toBe(false);
+    await waitFor(() => expect(saveButton().disabled).toBe(false));
 
     rerender(
       <PeriodSlotsPanel
@@ -142,7 +142,9 @@ describe('PeriodSlotsPanel', () => {
     );
     expect(saveButton().disabled).toBe(true);
 
-    resolveShiftB?.();
+    // msw 3 can deliver the request after the UI is already pending.
+    await waitFor(() => expect(resolveShiftB).toBeDefined());
+    resolveShiftB!();
     await waitFor(() => expect(saveButton().disabled).toBe(false));
   });
 

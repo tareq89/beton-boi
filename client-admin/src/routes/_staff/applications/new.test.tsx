@@ -318,10 +318,8 @@ describe('/applications/new', () => {
     });
     const user = userEvent.setup();
     await screen.findByText('Step 2 of 5');
-    expect(await screen.findByRole('combobox', { name: 'Staff member' })).toHaveProperty(
-      'value',
-      'Teacher Tina',
-    );
+    const staffField = await screen.findByRole('combobox', { name: 'Staff member' });
+    await waitFor(() => expect(staffField).toHaveProperty('value', 'Teacher Tina'));
     await user.type(await screen.findByLabelText(/^Reason/), 'Lost it');
     await next(user);
     await user.type(screen.getByRole('combobox', { name: 'Tags (optional)' }), 'Ann');

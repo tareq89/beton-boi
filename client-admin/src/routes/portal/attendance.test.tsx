@@ -384,7 +384,8 @@ describe('/portal/attendance', () => {
     const { container } = renderAttendance();
 
     await screen.findByText('90%');
-    await expect(container).toHaveNoViolations();
+    // jsdom loads no CSS, so the calendar cell's sr-only status word counts as visible text.
+    await expect(container).toHaveNoViolations(['label-content-name-mismatch']);
   });
 
   describe('arrival notice card', () => {

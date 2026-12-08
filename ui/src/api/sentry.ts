@@ -337,7 +337,7 @@ function scrubSpan(span: SpanJSON): SpanJSON {
     // Conditional spreads throughout: under `exactOptionalPropertyTypes`
     // an explicit `undefined` is not the same as an absent property.
     ...(span.op !== undefined && { op: span.op }),
-    ...(span.status !== undefined && { status: span.status }),
+    status: span.status,
     ...(span.origin !== undefined && { origin: span.origin }),
     ...(span.parent_span_id !== undefined && { parent_span_id: span.parent_span_id }),
     ...(span.timestamp !== undefined && { timestamp: span.timestamp }),
@@ -418,11 +418,19 @@ export function initSentry({
     // tracing without one would produce pageload transactions named
     // after raw URLs — the very thing `updateSentryRouteTag` avoids.
     integrations: router ? [Sentry.tanstackRouterBrowserTracingIntegration(router)] : [],
-    // Explicit even though it's Sentry's own default — this is the one
-    // setting standing between "route + tenant only" and Sentry's usual
-    // autofill of IP/cookies/user context, worth stating rather than
-    // relying on a default that could change upstream.
-    sendDefaultPii: false,
+    // SDK v11 dropped `sendDefaultPii`, and its `dataCollection` defaults
+    // collect everything, so each PII source is switched off explicitly
+    // (same list as `server/src/common/sentry.ts`).
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+    },
+    // v11 defaults to span streaming, which never calls
+    // `beforeSendTransaction`: the transaction scrubber would silently stop.
+    traceLifecycle: 'static',
     beforeSend: (event: ErrorEvent) => scrubEvent(event),
     beforeSendTransaction: (event: TransactionEvent) => scrubTransaction(event),
     // Standalone spans do NOT pass through `beforeSendTransaction`.
@@ -432,7 +440,7 @@ export function initSentry({
     // `aria-label`/`alt`/`title`. A row action rendered as
     // `<button aria-label="Delete Aisha Rahman">` therefore shipped a
     // student's name to Sentry with every scrubber in this file bypassed.
-    beforeSendSpan: (span: SpanJSON) => scrubSpan(span),
+    beforeSendSpan: Sentry.withStaticSpan((span: SpanJSON) => scrubSpan(span)),
     beforeBreadcrumb: (breadcrumb: Breadcrumb) => redactBreadcrumb(breadcrumb),
   });
 }

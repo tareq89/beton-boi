@@ -5,7 +5,7 @@ import { t } from '../i18n';
 /**
  * [68.4.12] LIFE-16 (UI half): recording a leave while a bill is still due after the leave date
  * keeps the dialog open on a result step that lists the bill; "Open Fees tab" lands on the Fees tab.
- * The leave is dated today (the dialog default), so the spec bills its own student for next month.
+ * The leave is dated today (the dialog default), so the spec bills its own student with a later due date.
  * It does not use a seeded lifecycle student: keyboard/student-lifecycle.spec.ts withdraws and
  * readmits that one, and the two specs ran into each other in parallel.
  */
@@ -29,7 +29,7 @@ test.describe('student lifecycle: bills after the leave date', () => {
       full_name: `Leaver ${Date.now()}`,
       class_section_id: chain.sectionId,
     });
-    const feeName = `E2E Next Month ${Date.now()}`;
+    const feeName = `E2E Due Later ${Date.now()}`;
     const fee = await post<{ id: string }>(request, session, '/fee-structures', {
       fee_type: 'MONTHLY_TUITION',
       name: feeName,
@@ -38,10 +38,13 @@ test.describe('student lifecycle: bills after the leave date', () => {
       academic_year_id: chain.academicYearId,
     });
     const now = new Date();
-    const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    // Bill this month with a later due date: next month can fall past the academic year's end.
+    const monthStart = `${now.toISOString().slice(0, 7)}-01`;
+    const dueDate = new Date(now.getTime() + 10 * 86_400_000).toISOString().slice(0, 10);
     await post(request, session, '/fees/generate', {
       academic_year_id: chain.academicYearId,
-      period_start: nextMonth.toISOString().slice(0, 10),
+      period_start: monthStart,
+      due_date: dueDate,
       period_type: 'MONTH',
       student_ids: [student.id],
       fee_structure_ids: [fee.id],
@@ -55,7 +58,7 @@ test.describe('student lifecycle: bills after the leave date', () => {
     const today = now.toISOString().slice(0, 10);
     expect(
       summary.fee_breakdown.some((f) => f.due_date !== null && f.due_date > today),
-      'next month bill is due after today',
+      'the bill is due after today',
     ).toBe(true);
 
     await page.goto(`/students/${student.id}`);

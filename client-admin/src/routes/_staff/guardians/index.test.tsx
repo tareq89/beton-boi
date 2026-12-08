@@ -68,9 +68,11 @@ describe('/guardians', () => {
       locale: 'en',
     });
     await screen.findAllByRole('button', { name: /^Help:/ });
-    expect(
-      document.querySelector('[data-help-id="people.guardians.action.invite"]'),
-    ).not.toBeNull();
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-help-id="people.guardians.action.invite"]'),
+      ).not.toBeNull(),
+    );
   });
 
   it('shows a placeholder for a guardian with no students linked yet', async () => {

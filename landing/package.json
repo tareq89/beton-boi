@@ -13,15 +13,15 @@
     "shoot": "node scripts/shoot.ts"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.6.0",
-    "astro": "^7.4.7",
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
     "cookie": "^2.0.1"
   },
   "devDependencies": {
-    "eslint-plugin-astro": "^3.2.1",
+    "eslint-plugin-astro": "^3.2.3",
     "qrcode": "1.5.4",
-    "serve": "14.2.7",
-    "sharp": "^0.35.5",
+    "serve": "14.2.8",
+    "sharp": "^0.35.6",
     "typescript": "^5",
     "vitest": "^4",
     "wait-on": "9.5.1"
