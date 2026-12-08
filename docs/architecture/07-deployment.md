@@ -449,8 +449,9 @@ run. The rule keys off the data, not the log: the backup runs whenever the
 volume `prod_pgdata` exists. `--skip-backup` is for the rare second deploy a
 few minutes after a good one.
 
-**When the login checks are skipped.** While the database has no school user
-(platform owners do not count), prod and staging run health only and say so.
+**When the login checks are skipped.** While the database has no school user (a live account with an
+active school membership; platform owners do not count), prod and staging run health only and
+say so.
 
 **Smoke runs on the VM.** After the rollout, `scripts/smoke-post-deploy.mjs`
 runs from the app image on `biddaloy-edge` against `http://<stack>-app:3000`

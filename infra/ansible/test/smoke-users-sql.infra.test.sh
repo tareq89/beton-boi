@@ -26,5 +26,13 @@ want 2 "no platform_admins table yet (the count before the migration): every use
 q 'CREATE TABLE platform_admins (user_id int NOT NULL); INSERT INTO platform_admins VALUES (1), (2)'
 want 0 "platform owners only"
 q 'INSERT INTO users VALUES (3)'
-want 1 "a school user counts"
+want 1 "no user_tenants table yet: a non-owner counts"
+q 'ALTER TABLE users ADD deleted_at timestamptz; CREATE TABLE user_tenants (user_id int NOT NULL, deleted_at timestamptz)'
+want 0 "a user in no school does not count"
+q 'INSERT INTO user_tenants VALUES (3, NULL)'
+want 1 "an active school member counts"
+q 'UPDATE user_tenants SET deleted_at = now()'
+want 0 "a removed membership does not count"
+q 'UPDATE user_tenants SET deleted_at = NULL; UPDATE users SET deleted_at = now() WHERE id = 3'
+want 0 "a deleted user does not count"
 [ "$fails" = 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }

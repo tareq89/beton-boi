@@ -95,14 +95,17 @@
     users_sql: >-
       SELECT CASE WHEN to_regclass('public.users') IS NULL THEN 0 ELSE (xpath('/row/c/text()',
       query_to_xml('select count(*) c from public.users', false, true, '')))[1]::text::int END
-    # The same count without platform owners: the app creates them at boot (Epic 98), so they say
-    # nothing about whether the SMOKE_* school logins can exist. Only the smoke gate reads this.
+    # School users only, for the smoke gate: not a platform owner (the app creates them at boot,
+    # Epic 98), not deleted, and an active member of some school. Anyone else cannot be one of the
+    # SMOKE_* school logins. A table that does not exist yet (before the migration) filters nothing.
     school_users_sql: >-
       SELECT CASE WHEN to_regclass('public.users') IS NULL THEN 0 ELSE (xpath('/row/c/text()',
-      query_to_xml(CASE WHEN to_regclass('public.platform_admins') IS NULL
-      THEN 'select count(*) c from public.users'
-      ELSE 'select count(*) c from public.users u where not exists
-      (select 1 from public.platform_admins p where p.user_id = u.id)' END,
+      query_to_xml('select count(*) c from public.users u where true'
+      || CASE WHEN to_regclass('public.platform_admins') IS NULL THEN '' ELSE
+      ' and not exists (select 1 from public.platform_admins p where p.user_id = u.id)' END
+      || CASE WHEN to_regclass('public.user_tenants') IS NULL THEN '' ELSE
+      ' and u.deleted_at is null and exists (select 1 from public.user_tenants t
+      where t.user_id = u.id and t.deleted_at is null)' END,
       false, true, '')))[1]::text::int END
     psql_users_sh: 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tAc "$1"'
     # Same, on the maintenance db (staging: the active db may not exist yet).
