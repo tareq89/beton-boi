@@ -1363,6 +1363,25 @@ sequenceDiagram
 **First sign-in, per owner** (the guide page for this is `docs/user-guide/en/platform-owner/sign-in.md`):
 
 1. Put real contacts in `COCKPIT_OWNER_*` ([Part 8](#part-8-secrets)), commit, merge, redeploy. Both owners need an email and a phone in E.164 form, for example `+8801XXXXXXXXX`.
+
+   > **Use an email and a phone no account has.** Otherwise the app can refuse to boot with
+   > `COCKPIT_OWNER_<n> conflicts with an existing account`; the deploy then stops at `ready`
+   > ("app was not ready after 120 s") and rolls back. Find the slot in
+   > `/opt/biddaloy/logs/<stack>-failed-app.log` (`<stack>` is `prod` or `staging`): the deploy saves
+   > the failed app's logs there before the rollback replaces the container. On a first install there
+   > is no rollback, so `docker logs <stack>-app-1` shows it too.
+   >
+   > | The clash                                               | Fix                         |
+   > | ------------------------------------------------------- | --------------------------- |
+   > | The email or phone belongs to a deleted account         | Replace that email or phone |
+   > | The phone belongs to a different account than the email | Use another phone           |
+   > | The email's account is suspended or not active          | Use another email and phone |
+   > | The email's account is a member of a school             | Use another email and phone |
+   >
+   > Do not remove the school membership to free an email: if it is the school's only
+   > `SUPER_ADMIN`, nobody can administer that school. Seen on prod: the owner's email was the
+   > `SUPER_ADMIN` of the first-install "Default School".
+
 2. Each owner opens `https://$COCKPIT_DOMAIN`, presses **Forgot your password?**, types their email, and opens the link that arrives.
 3. They sign in with the new password, type the **SMS code and the email code**, add the authenticator app, and **save the ten recovery codes**: two places, away from the phone (a password manager and a paper in a safe). The codes are shown only once.
 4. Check from the other owner's session: **Platform owners** shows the first owner with **Two-step sign-in: On**.
