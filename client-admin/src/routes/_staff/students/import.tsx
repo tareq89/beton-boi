@@ -124,9 +124,13 @@ function ImportStudentsContent() {
     [validateAsync, t, tTrial, tCommon],
   );
 
+  // Read through a ref so ticking the box never changes `commit`'s identity.
+  const [skipErrorRows, setSkipErrorRows] = React.useState(false);
+  const skipRef = React.useRef(skipErrorRows);
+  skipRef.current = skipErrorRows;
   const commit = React.useCallback(
     (stagingId: string) =>
-      commitAsync(stagingId).catch((err: unknown) => {
+      commitAsync({ stagingId, skipErrorRows: skipRef.current }).catch((err: unknown) => {
         notifyOutcome({
           tenantId: captureNotificationTenant(),
           variant: 'error',
@@ -271,6 +275,11 @@ function ImportStudentsContent() {
               maxFileSize={MAX_FILE_SIZE}
               validate={validate}
               commit={commit}
+              skipErrors={{
+                checked: skipErrorRows,
+                onCheckedChange: setSkipErrorRows,
+                importableRows: (result) => result.summary.rows_to_create,
+              }}
               renderSummary={(result) => <ImportPreviewSummary result={result} />}
               renderDone={(result, reset) => (
                 <ImportDoneSummary result={result} onImportAnother={reset} />

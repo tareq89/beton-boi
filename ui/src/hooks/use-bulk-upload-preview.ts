@@ -26,6 +26,8 @@ export interface BulkImportError {
   tab?: string;
   /** Stable problem code; the table translates it when present. */
   code?: string;
+  /** The row's own cells (column name to text), so the problem reads in context. */
+  row_data?: Record<string, string>;
 }
 
 export interface PreviewResult<S> {

@@ -131,10 +131,15 @@ export function useValidateStudentUpload() {
 export function useCommitStudentUpload() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (stagingId: string): Promise<BulkUploadResult> => {
+    mutationFn: async (
+      input: string | { stagingId: string; skipErrorRows?: boolean },
+    ): Promise<BulkUploadResult> => {
+      const { stagingId, skipErrorRows } =
+        typeof input === 'string' ? { stagingId: input, skipErrorRows: false } : input;
       try {
         const res = await apiClient.post<BulkUploadResult>('/students/bulk-upload/commit', {
           staging_id: stagingId,
+          ...(skipErrorRows ? { skip_error_rows: true } : {}),
         });
         return res.data;
       } catch (error) {
@@ -205,11 +210,13 @@ export function useCommitStaffUpload() {
     mutationFn: async (input: {
       stagingId: string;
       sendInvitations: boolean;
+      skipErrorRows?: boolean;
     }): Promise<StaffImportResult> => {
       try {
         const res = await apiClient.post<StaffImportResult>('/users/bulk-upload/commit', {
           staging_id: input.stagingId,
           send_invitations: input.sendInvitations,
+          ...(input.skipErrorRows ? { skip_error_rows: true } : {}),
         });
         return res.data;
       } catch (error) {

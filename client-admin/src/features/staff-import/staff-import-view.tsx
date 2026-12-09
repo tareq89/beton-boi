@@ -14,9 +14,9 @@ import {
   type StaffUploadSummary,
 } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
-import { PageContainer, PageHeader } from '@biddaloy/ui/shells';
+import { FullPageShell, PageContainer } from '@biddaloy/ui/shells';
 import { importFileErrorKey } from '@biddaloy/ui/utils';
-import { Link, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { DownloadIcon } from 'lucide-react';
 import * as React from 'react';
 
@@ -66,6 +66,12 @@ export function StaffImportView() {
   const { t } = useTranslation('staffImport');
   const { t: tStaff } = useTranslation('staff');
   const fromWelcome = useSearch({ strict: false }).from === 'welcome';
+  const navigate = useNavigate();
+  // Closing goes back to where the person came from: the wizard, or the staff list.
+  const close = () =>
+    void (fromWelcome
+      ? navigate({ to: '/welcome', search: { step: 'people' } })
+      : navigate({ to: '/staff' }));
   const { mutateAsync: validateAsync } = useValidateStaffUpload();
   const { mutateAsync: commitAsync } = useCommitStaffUpload();
 
@@ -74,6 +80,9 @@ export function StaffImportView() {
   // ref so toggling it never changes the callback identity.
   const sendRef = React.useRef(sendInvitations);
   sendRef.current = sendInvitations;
+  const [skipErrorRows, setSkipErrorRows] = React.useState(false);
+  const skipRef = React.useRef(skipErrorRows);
+  skipRef.current = skipErrorRows;
 
   const validate = React.useCallback(
     async (file: File, onProgress: (percent: number) => void): Promise<Result> => {
@@ -101,98 +110,111 @@ export function StaffImportView() {
     [validateAsync, t],
   );
   const commit = React.useCallback(
-    (stagingId: string) => commitAsync({ stagingId, sendInvitations: sendRef.current }),
+    (stagingId: string) =>
+      commitAsync({
+        stagingId,
+        sendInvitations: sendRef.current,
+        skipErrorRows: skipRef.current,
+      }),
     [commitAsync],
   );
 
   const roles = IMPORTABLE_ROLES.map((role) => tStaff(`roles.${role}`)).join(', ');
 
-  return (
-    <PageContainer>
-      <PageHeader title={t('title')} />
-      {fromWelcome && (
-        <div>
-          <Button variant="outline" asChild>
-            <Link to="/welcome" search={{ step: 'people' }}>
-              {t('backToSetup')}
-            </Link>
-          </Button>
-        </div>
-      )}
+  const importable = (result: Result) =>
+    result.summary.summary.create + result.summary.summary.restore;
 
-      <Card padded asChild>
-        <section aria-labelledby="staff-import-template-heading">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
-            <div>
-              <h2 id="staff-import-template-heading" className="text-h3">
-                {t('template.title')}
-              </h2>
-              <p className="mt-1 text-text-secondary">{t('template.explanation')}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full md:w-auto"
-              onClick={() => void downloadStaffTemplate()}
-            >
-              <DownloadIcon className="size-4" aria-hidden />
-              {t('template.download')}
+  return (
+    <FullPageShell title={t('title')} size="wide" onClose={close}>
+      <PageContainer>
+        {fromWelcome && (
+          <div>
+            <Button variant="outline" asChild>
+              <Link to="/welcome" search={{ step: 'people' }}>
+                {t('backToSetup')}
+              </Link>
             </Button>
           </div>
-          <details className="mt-4 border-t border-border-subtle pt-2" open>
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">
-              {t('guide.toggle')}
-            </summary>
-            <ul className="divide-y divide-border-subtle">
-              {STAFF_COLUMNS.map((column) => (
-                <li
-                  key={column}
-                  className="flex flex-col gap-1 py-3 md:grid md:grid-cols-12 md:gap-4"
-                >
-                  <span className="inline-flex items-center gap-1 font-medium md:col-span-4">
-                    {t(`columns.${column}.label`)}
-                    {column === 'role' && <HelpHint helpId="people.staffImport.field.role" />}
-                  </span>
-                  <span className="md:col-span-8">{t(`columns.${column}.help`)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 font-medium">{t('rules.phoneOrEmail')}</p>
-            <p className="mt-1 text-text-secondary">{t('guide.roles', { roles })}</p>
-          </details>
-        </section>
-      </Card>
+        )}
 
-      <Card padded asChild>
-        <section aria-labelledby="staff-import-upload-heading" className="flex flex-col gap-3">
-          <div>
-            <h2 id="staff-import-upload-heading" className="text-h3">
-              {t('upload.title')}
-            </h2>
-            <p className="mt-1 text-text-secondary">{t('upload.explanation')}</p>
-          </div>
-          <BulkUploadPreview<StaffUploadSummary, StaffImportResult>
-            accept=".csv,.xlsx"
-            maxFileSize={MAX_FILE_SIZE}
-            validate={validate}
-            commit={commit}
-            helpId="people.staffImport.action.confirm"
-            canCommit={(result) =>
-              result.hard_error_count === 0 &&
-              result.summary.summary.create + result.summary.summary.restore > 0
-            }
-            renderSummary={(result) => (
-              <PreviewSummary
-                result={result}
-                sendInvitations={sendInvitations}
-                onSendInvitationsChange={setSendInvitations}
-              />
-            )}
-            renderDone={(result, reset) => <DoneSummary result={result} onImportAnother={reset} />}
-          />
-        </section>
-      </Card>
-    </PageContainer>
+        <Card padded asChild>
+          <section aria-labelledby="staff-import-template-heading">
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
+              <div>
+                <h2 id="staff-import-template-heading" className="text-h3">
+                  {t('template.title')}
+                </h2>
+                <p className="mt-1 text-text-secondary">{t('template.explanation')}</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full md:w-auto"
+                onClick={() => void downloadStaffTemplate()}
+              >
+                <DownloadIcon className="size-4" aria-hidden />
+                {t('template.download')}
+              </Button>
+            </div>
+            <details className="mt-4 border-t border-border-subtle pt-2" open>
+              <summary className="flex min-h-11 cursor-pointer items-center font-medium md:min-h-8">
+                {t('guide.toggle')}
+              </summary>
+              <ul className="divide-y divide-border-subtle">
+                {STAFF_COLUMNS.map((column) => (
+                  <li
+                    key={column}
+                    className="flex flex-col gap-1 py-3 md:grid md:grid-cols-12 md:gap-4"
+                  >
+                    <span className="inline-flex items-center gap-1 font-medium md:col-span-4">
+                      {t(`columns.${column}.label`)}
+                      {column === 'role' && <HelpHint helpId="people.staffImport.field.role" />}
+                    </span>
+                    <span className="md:col-span-8">{t(`columns.${column}.help`)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 font-medium">{t('rules.phoneOrEmail')}</p>
+              <p className="mt-1 text-text-secondary">{t('guide.roles', { roles })}</p>
+            </details>
+          </section>
+        </Card>
+
+        <Card padded asChild>
+          <section aria-labelledby="staff-import-upload-heading" className="flex flex-col gap-3">
+            <div>
+              <h2 id="staff-import-upload-heading" className="text-h3">
+                {t('upload.title')}
+              </h2>
+              <p className="mt-1 text-text-secondary">{t('upload.explanation')}</p>
+            </div>
+            <BulkUploadPreview<StaffUploadSummary, StaffImportResult>
+              accept=".csv,.xlsx"
+              maxFileSize={MAX_FILE_SIZE}
+              validate={validate}
+              commit={commit}
+              helpId="people.staffImport.action.confirm"
+              canCommit={(result) => importable(result) > 0}
+              skipErrors={{
+                checked: skipErrorRows,
+                onCheckedChange: setSkipErrorRows,
+                importableRows: importable,
+              }}
+              renderSummary={(result) => (
+                <PreviewSummary
+                  result={result}
+                  sendInvitations={sendInvitations}
+                  onSendInvitationsChange={setSendInvitations}
+                />
+              )}
+              renderDone={(result, reset) => (
+                <DoneSummary result={result} onImportAnother={reset} />
+              )}
+            />
+          </section>
+        </Card>
+      </PageContainer>
+    </FullPageShell>
   );
 }
 

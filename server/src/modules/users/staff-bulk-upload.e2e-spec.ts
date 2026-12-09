@@ -49,8 +49,12 @@ describe('Staff bulk import E2E', () => {
       .set('X-Role', role);
   const validate = (buf: Buffer, as = token, role = UserRole.ADMIN) =>
     post('validate', as, role).attach('file', buf, 'staff.xlsx');
-  const commit = (staging_id: string, send_invitations = false, as = token) =>
-    post('commit', as).send({ staging_id, send_invitations });
+  const commit = (
+    staging_id: string,
+    send_invitations = false,
+    as = token,
+    skip_error_rows?: boolean,
+  ) => post('commit', as).send({ staging_id, send_invitations, skip_error_rows });
   const userCount = async () =>
     Number((await ds.query('SELECT COUNT(*)::int AS n FROM users'))[0].n);
 
@@ -126,6 +130,39 @@ describe('Staff bulk import E2E', () => {
 
     await commit(res.body.staging_id).expect(409);
     expect(await userCount()).toBe(before);
+  });
+
+  it('each problem row carries its own cells, and skip_error_rows imports only the good rows', async () => {
+    const before = await userCount();
+    const v = await validate(
+      await sheet([
+        ['Good Skip', '01711000301', '', 'Accountant', ''],
+        ['Bad Mobile', 'abc', 'badmobile@x.com', 'Teacher', ''],
+      ]),
+    ).expect(201);
+
+    // The problem row (sheet row 3) comes back with what it said, so it can be read in context.
+    expect(v.body.hard_error_count).toBe(1);
+    expect(v.body.errors[0].row).toBe(3);
+    expect(v.body.errors[0].row_data).toMatchObject({
+      name: 'Bad Mobile',
+      email: 'badmobile@x.com',
+    });
+    // Without the flag the stage is still refused...
+    await post('commit')
+      .send({ staging_id: v.body.staging_id, send_invitations: false })
+      .expect(409);
+
+    // ...and a fresh stage imports just the good row when the flag is set.
+    const again = await validate(
+      await sheet([
+        ['Good Skip', '01711000301', '', 'Accountant', ''],
+        ['Bad Mobile', 'abc', 'badmobile@x.com', 'Teacher', ''],
+      ]),
+    ).expect(201);
+    const res = await commit(again.body.staging_id, false, token, true).expect(201);
+    expect(res.body.created).toBe(1);
+    expect(await userCount()).toBe(before + 1);
   });
 
   it('commit creates a teacher (with profile) and a staff member without a password or invitation', async () => {

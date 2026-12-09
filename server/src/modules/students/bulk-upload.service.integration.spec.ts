@@ -983,6 +983,33 @@ describe('StudentBulkUploadService (integration)', () => {
     expect(logs.every((l) => l.performed_by_user_id === SEED_ADMIN_USER_ID)).toBe(true);
   });
 
+  describe('skip the problem rows', () => {
+    it("attaches each problem row's own cells, and imports only the good rows when asked", async () => {
+      const file = await buildXlsxFile([
+        rowValues(headers, { student_name: 'Fine Student', guardian1_phone: '+8801711300001' }),
+        rowValues(headers, {
+          student_name: 'No Class',
+          class: 'No Such Class',
+          guardian1_phone: '+8801711300002',
+        }),
+      ]);
+
+      const validated = await service.validate(file, TENANT_ID, SEED_ADMIN_USER_ID);
+
+      expect(validated.hard_error_count).toBe(1);
+      expect(validated.rows_to_create).toBe(1);
+      expect(validated.errors[0].row_data).toMatchObject({ student_name: 'No Class' });
+      // Without the flag, the stage is still refused.
+      await expect(
+        service.commit(validated.staging_id, TENANT_ID, SEED_ADMIN_USER_ID),
+      ).rejects.toThrow(/validation errors/);
+
+      const again = await service.validate(file, TENANT_ID, SEED_ADMIN_USER_ID);
+      const result = await service.commit(again.staging_id, TENANT_ID, SEED_ADMIN_USER_ID, true);
+      expect(result.success_count).toBe(1);
+    });
+  });
+
   describe('re-upload of an already-imported file [LIFE-12]', () => {
     const twoRows = () => [
       rowValues(headers, { student_name: 'Dup One', guardian1_phone: '+8801711200001' }),

@@ -18,6 +18,7 @@ import { UserTenant } from '../auth/entities/user-tenant.entity';
 import { AuditService } from '../audit/audit.service';
 import { ImportStagingService } from '../bulk-import/import-staging.service';
 import type { BulkImportErrorDto } from '../bulk-import/dto/bulk-import.dto';
+import { attachRowData } from '../bulk-import/row-data.util';
 import { InvitationService } from '../account-access/invitation.service';
 import { normalizeEmail } from '../auth/normalize-identifier';
 import { UserService, TeacherService } from './users.service';
@@ -239,6 +240,7 @@ export class StaffBulkUploadService {
       });
     }
 
+    attachRowData(errors, parsed);
     const { stagingId, expiresAt } = await this.staging.stage<StagedImport>(tenantId, actorId, {
       filename: file.originalname,
       rows: staged,
@@ -268,7 +270,8 @@ export class StaffBulkUploadService {
       );
     }
     assertDemoRowLimit(stage.rows.length);
-    if (stage.hardErrorCount > 0) {
+    // Problem rows were never staged, so importing without them is just the staged rows.
+    if (stage.hardErrorCount > 0 && !dto.skip_error_rows) {
       throw new ConflictException(
         'This staged upload had validation errors and cannot be committed. Re-validate the file first.',
       );
@@ -313,6 +316,7 @@ export class StaffBulkUploadService {
         restored: result.restored,
         skipped: result.skipped,
         failed: result.failed.length,
+        error_rows_left_out: dto.skip_error_rows ? stage.hardErrorCount : 0,
         created_user_ids: createdUserIds,
         failed_rows: result.failed.map((f) => f.row),
       },

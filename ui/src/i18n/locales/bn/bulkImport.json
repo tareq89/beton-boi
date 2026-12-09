@@ -40,6 +40,11 @@
       "DUE_BEFORE_ASSIGNED": "জমার তারিখ দেওয়ার তারিখের আগে।",
       "NO_ACCESS": "এই $t(common:entities.class_one), $t(common:entities.section_one) ও বিষয়ে আপনার অনুমতি নেই।",
       "ROW_INVALID": "এই সারিটি সঠিক নয়।"
-    }
+    },
+    "columnRowData": "সারির তথ্য"
+  },
+  "skipErrors": {
+    "label": "সমস্যাহীন {{good}}টি সারি আমদানি করুন, সমস্যাযুক্ত {{bad}}টি সারি বাদ দিন",
+    "nothingToImport": "প্রতিটি সারিতেই সমস্যা আছে, তাই আমদানি করার মতো কিছু নেই।"
   }
 }

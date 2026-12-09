@@ -392,10 +392,10 @@ If it stops halfway, the photos sent so far are kept.
 
 If a guardian does not agree, the school cannot keep or print the student's photo. This is written down for each student. There are three values:
 
-| Value | Meaning |
-| ----- | ------- |
-| **Given** | The guardian agrees. The photo can be kept and printed. |
-| **Refused** | The guardian does not agree. The photo cannot be kept or printed. |
+| Value            | Meaning                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| **Given**        | The guardian agrees. The photo can be kept and printed.                                      |
+| **Refused**      | The guardian does not agree. The photo cannot be kept or printed.                            |
 | **Not recorded** | Nobody has written it down yet. A student added outside the admission form starts like this. |
 
 **Where to see it:** on the student's profile, in the **Overview** tab, the **Photo consent** row shows the value. Next to it you see who wrote it and when.
@@ -441,7 +441,7 @@ To give many students a card number at once, put it in the **Card number** colum
 
    → **File received. Checking it now.** Then **Check before saving** shows how many students will be created, the first few rows, and the **Rows with problems** table.
 
-4. If there are problem rows, press **Download problem rows (CSV)**, fix them in your own file and upload again. While any row has an **Error**, the import cannot be confirmed: fix or remove every error row and upload again. A **Warning** only lets you know.
+4. If there are problem rows, press **Download problem rows (CSV)**, fix them in your own file and upload again. Each problem row also shows its own cells under **Row contents**, so you can find the student. While any row has an **Error**, the import cannot be confirmed: fix or remove every error row and upload again, or tick **Import the … good rows and leave out the … problem rows** to add only the good rows now (the problem rows are not added). A **Warning** only lets you know.
 5. When it all looks right, press **Import N students**. Press it within the time shown at the top (**Save within … or upload again**).
 
    → **3. Result**: **All N students were imported.** or how many were imported and how many rows had problems.

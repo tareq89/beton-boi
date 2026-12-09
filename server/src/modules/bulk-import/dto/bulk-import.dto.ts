@@ -32,6 +32,13 @@ export class BulkImportErrorDto {
     description: 'Sheet/tab name the row was found on, for multi-tab workbooks',
   })
   tab?: string;
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description: "The row's own cells (column name to text), so the problem can be read in context",
+  })
+  row_data?: Record<string, string>;
 }
 
 export class StagingRefDto {
