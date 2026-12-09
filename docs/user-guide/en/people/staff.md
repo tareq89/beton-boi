@@ -7,6 +7,7 @@ sources:
   - client-admin/src/routes/_staff/staff/index.tsx
   - client-admin/src/routes/_staff/staff/$userId.tsx
   - client-admin/src/routes/_staff/staff/-add-user-dialog.tsx
+  - client-admin/src/routes/_staff/staff/new.tsx
   - client-admin/src/routes/_staff/staff/-edit-user-dialog.tsx
   - client-admin/src/routes/_staff/staff/-promote-teacher-dialog.tsx
   - client-admin/src/routes/_staff/staff/-edit-teacher-dialog.tsx
@@ -106,7 +107,7 @@ This page is about the **staff list**. The list holds everyone at the school: te
 **From the setup wizard of a new school:**
 
 1. In the wizard's **Add your people** step, on the **Teachers and staff** card, press **Add one by one**. The rest of the wizard: [Creating a school and the setup wizard](../admin/create-school.md).
-2. → The staff list opens with the **Add staff member** dialog already open. Start at step 3 below.
+2. → A full **Add staff member** page opens (not a dialog). **Close** or **Cancel** takes you back to the wizard. Start at step 3 below.
 
 ---
 

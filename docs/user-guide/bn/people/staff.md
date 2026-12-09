@@ -7,6 +7,7 @@ sources:
   - client-admin/src/routes/_staff/staff/index.tsx
   - client-admin/src/routes/_staff/staff/$userId.tsx
   - client-admin/src/routes/_staff/staff/-add-user-dialog.tsx
+  - client-admin/src/routes/_staff/staff/new.tsx
   - client-admin/src/routes/_staff/staff/-edit-user-dialog.tsx
   - client-admin/src/routes/_staff/staff/-promote-teacher-dialog.tsx
   - client-admin/src/routes/_staff/staff/-edit-teacher-dialog.tsx
@@ -106,7 +107,7 @@ knownIssues: []
 **নতুন স্কুলের সেটআপ উইজার্ড থেকে:**
 
 1. উইজার্ডের **আপনার মানুষদের যোগ করুন** ধাপে **শিক্ষক ও কর্মী** কার্ডের **একজন একজন করে যোগ করুন** চাপুন। উইজার্ডের বাকি ধাপ: [স্কুল তৈরি করা ও সেটআপ উইজার্ড](../admin/create-school.md)।
-2. → কর্মী তালিকা খোলে, আর **কর্মী যোগ করুন** ঘরটি আগে থেকেই খোলা থাকে। নিচের ধাপ ৩ থেকে শুরু করুন।
+2. → **কর্মী যোগ করুন** নামে একটি পূর্ণ পাতা খোলে (ঘর নয়)। **বন্ধ করুন** বা **বাতিল** চাপলে উইজার্ডে ফিরে যায়। নিচের ধাপ ৩ থেকে শুরু করুন।
 
 ---
 

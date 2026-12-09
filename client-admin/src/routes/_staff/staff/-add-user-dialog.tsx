@@ -66,7 +66,20 @@ function hasCode(error: unknown, code: string): boolean {
   return error instanceof ApiError && error.details?.code === code;
 }
 
-export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
+/**
+ * The add-staff form and its create / join-request logic, shared by the dialog on the staff
+ * list and the full page at `/staff/new`. `onDone` runs after the account is created or the
+ * join request is sent; `header` and `cancel` are the parts that differ per host.
+ */
+export function AddUserForm({
+  onDone,
+  header,
+  cancel,
+}: {
+  onDone: () => void;
+  header: React.ReactNode;
+  cancel: React.ReactNode;
+}) {
   const { t } = useTranslation('staff');
   const regionConfig = useRegionConfig();
   const tenantId = useActiveTenant();
@@ -76,14 +89,6 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
   // Where a clash message goes. The server never says which contact clashed (Rule 23), so
   // it sits under phone only when phone is the only contact typed.
   const [clashField, setClashField] = React.useState<'email' | 'phone'>('email');
-
-  React.useEffect(() => {
-    if (!open) return;
-    form.reset(EMPTY);
-    createUser.reset();
-    requestJoin.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only on open/close transitions
-  }, [open]);
 
   function handleSubmit(values: AddUserValues) {
     if (tenantId === null) return;
@@ -95,7 +100,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
         role: values.role as UserRoleFilter,
       },
       {
-        onSuccess: () => onOpenChange(false),
+        onSuccess: onDone,
         // A 409 (duplicate email) sits under the email field; anything else
         // keeps the generic alert above the footer.
         onError: (error) => {
@@ -141,7 +146,7 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
       {
         onSuccess: () => {
           toast.success(t('addUser.joinRequestSent'));
-          onOpenChange(false);
+          onDone();
         },
         // Already staff here: retrying can never work, so say why under the field.
         onError: (error) => {
@@ -166,144 +171,160 @@ export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
   );
 
   return (
+    <Form {...form}>
+      <form
+        onSubmit={(event) => void form.handleSubmit(handleSubmit)(event)}
+        className="flex flex-col gap-4"
+        noValidate
+      >
+        {header}
+
+        <FormField
+          control={form.control}
+          name="full_name"
+          rules={{
+            validate: (v) => v.trim() !== '' || t('addUser.errorNameRequired'),
+          }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel htmlFor="add-user-name" required>
+                {t('addUser.nameLabel')}
+              </FormLabel>
+              <FormControl>
+                <Input id="add-user-name" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="email"
+          rules={{
+            // The invitation goes by email or SMS, so one of the two is needed.
+            validate: (v) =>
+              v.trim() !== '' ||
+              form.getValues('phone').trim() !== '' ||
+              t('addUser.errorContactRequired'),
+          }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel htmlFor="add-user-email">{t('addUser.emailLabel')}</FormLabel>
+              <FormControl>
+                <Input
+                  id="add-user-email"
+                  type="email"
+                  {...field}
+                  onChange={(event) => {
+                    contactEdited('email');
+                    field.onChange(event);
+                  }}
+                />
+              </FormControl>
+              <FormMessage />
+              {offerJoinRequest && clashField === 'email' && joinButton}
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="phone"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel htmlFor="add-user-phone">{t('addUser.phoneLabel')}</FormLabel>
+              <FormControl>
+                <PhoneInput
+                  id="add-user-phone"
+                  value={field.value}
+                  config={regionConfig}
+                  onValueChange={(value) => {
+                    contactEdited('phone');
+                    field.onChange(value);
+                  }}
+                />
+              </FormControl>
+              <FormMessage />
+              {offerJoinRequest && clashField === 'phone' && joinButton}
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="role"
+          rules={{ validate: (v) => v !== '' || t('addUser.errorRoleRequired') }}
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel htmlFor="add-user-role" required helpId="people.staff.field.role">
+                {t('addUser.roleLabel')}
+              </FormLabel>
+              <Select value={field.value} onValueChange={field.onChange}>
+                <FormControl>
+                  <SelectTrigger id="add-user-role">
+                    <SelectValue placeholder={t('form.selectPlaceholder', { ns: 'common' })}>
+                      {field.value ? t(`roles.${field.value}`) : undefined}
+                    </SelectValue>
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {ASSIGNABLE_ROLES.map((staffRole) => (
+                    <SelectItem key={staffRole} value={staffRole}>
+                      <span className="flex flex-col">
+                        <span>{t(`roles.${staffRole}`)}</span>
+                        <span className="text-caption text-text-secondary">
+                          {t(`roleDescriptions.${staffRole}`)}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {genericError && (
+          <p role="alert" className="text-caption text-destructive">
+            {t('addUser.errorMessage')}
+          </p>
+        )}
+
+        <DialogFooter>
+          {cancel}
+          <Button type="submit" loading={createUser.isPending}>
+            {createUser.isPending ? t('addUser.saving') : t('addUser.save')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Form>
+  );
+}
+
+export function AddUserDialog({ open, onOpenChange }: AddUserDialogProps) {
+  const { t } = useTranslation('staff');
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="md" closeLabel={t('actions.close', { ns: 'common' })}>
-        <Form {...form}>
-          <form
-            onSubmit={(event) => void form.handleSubmit(handleSubmit)(event)}
-            className="flex flex-col gap-4"
-            noValidate
-          >
+        {/* Mounted only while open, so every opening starts from an empty form. */}
+        <AddUserForm
+          onDone={() => onOpenChange(false)}
+          header={
             <DialogHeader>
               <DialogTitle>{t('addUser.title')}</DialogTitle>
               <DialogDescription>{t('addUser.description')}</DialogDescription>
             </DialogHeader>
-
-            <FormField
-              control={form.control}
-              name="full_name"
-              rules={{
-                validate: (v) => v.trim() !== '' || t('addUser.errorNameRequired'),
-              }}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="add-user-name" required>
-                    {t('addUser.nameLabel')}
-                  </FormLabel>
-                  <FormControl>
-                    <Input id="add-user-name" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="email"
-              rules={{
-                // The invitation goes by email or SMS, so one of the two is needed.
-                validate: (v) =>
-                  v.trim() !== '' ||
-                  form.getValues('phone').trim() !== '' ||
-                  t('addUser.errorContactRequired'),
-              }}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="add-user-email">{t('addUser.emailLabel')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      id="add-user-email"
-                      type="email"
-                      {...field}
-                      onChange={(event) => {
-                        contactEdited('email');
-                        field.onChange(event);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                  {offerJoinRequest && clashField === 'email' && joinButton}
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="add-user-phone">{t('addUser.phoneLabel')}</FormLabel>
-                  <FormControl>
-                    <PhoneInput
-                      id="add-user-phone"
-                      value={field.value}
-                      config={regionConfig}
-                      onValueChange={(value) => {
-                        contactEdited('phone');
-                        field.onChange(value);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                  {offerJoinRequest && clashField === 'phone' && joinButton}
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="role"
-              rules={{ validate: (v) => v !== '' || t('addUser.errorRoleRequired') }}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel htmlFor="add-user-role" required helpId="people.staff.field.role">
-                    {t('addUser.roleLabel')}
-                  </FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger id="add-user-role">
-                        <SelectValue placeholder={t('form.selectPlaceholder', { ns: 'common' })}>
-                          {field.value ? t(`roles.${field.value}`) : undefined}
-                        </SelectValue>
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {ASSIGNABLE_ROLES.map((staffRole) => (
-                        <SelectItem key={staffRole} value={staffRole}>
-                          <span className="flex flex-col">
-                            <span>{t(`roles.${staffRole}`)}</span>
-                            <span className="text-caption text-text-secondary">
-                              {t(`roleDescriptions.${staffRole}`)}
-                            </span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {genericError && (
-              <p role="alert" className="text-caption text-destructive">
-                {t('addUser.errorMessage')}
-              </p>
-            )}
-
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  {t('actions.cancel', { ns: 'common' })}
-                </Button>
-              </DialogClose>
-              <Button type="submit" loading={createUser.isPending}>
-                {createUser.isPending ? t('addUser.saving') : t('addUser.save')}
+          }
+          cancel={
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                {t('actions.cancel', { ns: 'common' })}
               </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+            </DialogClose>
+          }
+        />
       </DialogContent>
     </Dialog>
   );
