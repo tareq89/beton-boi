@@ -173,7 +173,7 @@ export class PresetApplyService {
     });
     if (shifts.length === 0) throw presetNeedsShift();
     // ponytail: omitted id takes the first shift; the wizard always sends one.
-    const shift = shiftId ? shifts.find((x) => x.id === shiftId) : shifts[0];
+    const shift = shiftId ? shifts.find((x) => x.id === shiftId.toLowerCase()) : shifts[0];
     if (!shift) throw shiftNotFound();
     return { id: shift.id, name: shift.name };
   }

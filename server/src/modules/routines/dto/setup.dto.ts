@@ -29,7 +29,7 @@ export const SMALLINT_MAX = 32767;
 export class CreateShiftDto {
   @IsNotEmpty()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   @SanitizeText()
   name: string;
 
@@ -48,7 +48,7 @@ export class CreateShiftDto {
 export class UpdateShiftDto {
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
-  @MaxLength(100)
+  @MaxLength(50)
   @SanitizeText()
   name?: string;
 

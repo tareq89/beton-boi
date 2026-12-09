@@ -12,6 +12,7 @@ import {
 } from '@biddaloy/ui/components';
 import { useCreateShift, useShifts } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
+import { Link } from '@tanstack/react-router';
 import * as React from 'react';
 
 interface Draft {
@@ -50,6 +51,7 @@ export function ShiftsSection({
   const [drafts, setDrafts] = React.useState<Draft[]>(SUGGESTED);
   const [picked, setPicked] = React.useState<string | undefined>();
   const [failed, setFailed] = React.useState(false);
+  const nextKey = React.useRef(0);
 
   const defaultId = existing.find((s) => s.id === picked)?.id ?? existing[0]?.id;
   React.useEffect(() => {
@@ -57,8 +59,11 @@ export function ShiftsSection({
   }, [existing.length, defaultId, onChange]);
 
   const names = new Set(existing.map((s) => s.name));
-  const visible = drafts.filter((d) => !names.has(d.name));
-  const valid = (d: Draft) => d.name.trim() !== '' && toMinutes(d.to) > toMinutes(d.from);
+  // Duplicate-name filtering applies to suggested rows only; a custom row stays so the user can finish typing.
+  const visible = drafts.filter((d) => d.custom || !names.has(d.name));
+  const isDuplicate = (d: Draft) => d.custom && names.has(d.name.trim());
+  const valid = (d: Draft) =>
+    d.name.trim() !== '' && !isDuplicate(d) && toMinutes(d.to) > toMinutes(d.from);
   const toCreate = visible.filter((d) => d.ticked && valid(d));
   const invalidTicked = visible.some((d) => d.ticked && !valid(d));
   const patch = (key: string, p: Partial<Draft>) =>
@@ -84,6 +89,30 @@ export function ShiftsSection({
     }
   }
 
+  if (shiftsQuery.isError) {
+    return (
+      <section className="flex flex-col gap-3" aria-labelledby="guided-shifts-title">
+        <h3 id="guided-shifts-title" className="text-h3">
+          {t('guided.shifts.title')}
+        </h3>
+        <p role="alert" className="text-sm text-destructive">
+          {t('guided.shifts.loadError')}{' '}
+          <Link
+            to="/settings"
+            search={{ section: 'modulesWords' }}
+            className="font-medium underline"
+          >
+            {t('guided.shifts.loadErrorLink')}
+          </Link>
+        </p>
+        <Button type="button" variant="outline" onClick={() => void shiftsQuery.refetch()}>
+          {t('guided.shifts.retry')}
+        </Button>
+      </section>
+    );
+  }
+
+  const busy = createShift.isPending;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="guided-shifts-title">
       <h3 id="guided-shifts-title" className="text-h3">
@@ -104,6 +133,7 @@ export function ShiftsSection({
           <li key={d.key} className="flex flex-wrap items-center gap-2">
             <Checkbox
               checked={d.ticked}
+              disabled={busy}
               onCheckedChange={(v) => patch(d.key, { ticked: v === true })}
               aria-label={d.name || t('guided.shifts.customName')}
             />
@@ -111,8 +141,9 @@ export function ShiftsSection({
               <Input
                 className="w-40"
                 value={d.name}
-                maxLength={100}
+                maxLength={50}
                 aria-label={t('guided.shifts.customName')}
+                disabled={busy}
                 onChange={(e) => patch(d.key, { name: e.target.value })}
               />
             ) : (
@@ -121,12 +152,14 @@ export function ShiftsSection({
             <TimeInput
               aria-label={t('guided.shifts.from', { name: d.name })}
               value={d.from}
+              disabled={busy}
               onValueChange={(v) => patch(d.key, { from: v })}
               stepMinutes={15}
             />
             <TimeInput
               aria-label={t('guided.shifts.to', { name: d.name })}
               value={d.to}
+              disabled={busy}
               onValueChange={(v) => patch(d.key, { to: v })}
               stepMinutes={15}
             />
@@ -151,7 +184,7 @@ export function ShiftsSection({
             setDrafts((all) => [
               ...all,
               {
-                key: `custom-${all.length}`,
+                key: `custom-${nextKey.current++}`,
                 name: '',
                 from: '08:00',
                 to: '16:00',

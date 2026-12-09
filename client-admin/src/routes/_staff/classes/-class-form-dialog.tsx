@@ -32,8 +32,7 @@ import {
   useAcademicYears,
   useCreateClass,
   useOrganisationVocabulary,
-  useShifts,
-  useUpdateClass,
+    useUpdateClass,
 } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { toLatinDigits } from '@biddaloy/ui/utils';
@@ -97,7 +96,6 @@ export function ClassFormDialog({
   const { t } = useTranslation('classes');
   const academicYearsQuery = useAcademicYears();
   const vocabularyQuery = useOrganisationVocabulary();
-  const shiftsQuery = useShifts();
   const createClass = useCreateClass();
   const updateClass = useUpdateClass(classId ?? '');
   const mutation = mode === 'create' ? createClass : updateClass;
@@ -130,7 +128,7 @@ export function ClassFormDialog({
   // [D5] Each select only renders once its vocabulary has 2+ entries — a
   // single-shift school sees nothing new, same rule the list filters use.
   // Shifts come from the Shift table (Routines > Setup); the class stores the chosen id.
-  const shifts = shiftsQuery.data?.data ?? [];
+  const shifts = vocabularyQuery.data?.shift_rows ?? [];
   const versions = vocabularyQuery.data?.versions ?? [];
   const showShift = shifts.length >= 2;
   const showVersion = versions.length >= 2;
@@ -177,7 +175,11 @@ export function ClassFormDialog({
           // Always sent when the select is shown, same "explicit null
           // clears it" reasoning as `numeric_grade` — omitting it would
           // leave a previously-set shift/version untouched server-side.
-          ...(showShift ? { shift_id: shift === NONE_VALUE ? null : shift } : {}),
+          // Only when changed: a legacy class has a shift name but no shift id, and an
+          // untouched "Not set" must not clear that name.
+          ...(showShift && shift !== initialShift
+            ? { shift_id: shift === NONE_VALUE ? null : shift }
+            : {}),
           ...(showVersion ? { version: version === NONE_VALUE ? null : version } : {}),
         },
         { onSuccess: onSaved },

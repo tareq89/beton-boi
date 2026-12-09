@@ -111,7 +111,12 @@ export class ClassService {
       where: { tenant_id: tenantId, deleted_at: IsNull() },
       order: { sequence: 'ASC' },
     });
-    return { ...vocabulary, shifts: shifts.map((x) => x.name) };
+    return {
+      ...vocabulary,
+      shifts: shifts.map((x) => x.name),
+      // Ids for the class form's selector, so it works with the Routines module off.
+      shift_rows: shifts.map((x) => ({ id: x.id, name: x.name })),
+    };
   }
 
   /** The tenant's own live Shift, or null when no id is sent (null clears). Unknown id is a fixed 400. */

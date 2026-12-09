@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, IsNull } from 'typeorm';
 import { Shift } from './entities/shift.entity';
+import { Class } from '../academics/entities/class.entity';
 import { PeriodSlot } from './entities/period-slot.entity';
 import { CreateShiftDto, UpdateShiftDto, QueryShiftDto } from './dto/setup.dto';
 import { timeToMinutes } from './period-slots.service';
@@ -94,6 +95,12 @@ export class ShiftsService {
 
       if (Object.keys(dto).length > 0) {
         await shiftRepo.update({ id, tenant_id: tenantId }, dto);
+        // Classes keep a copy of the name (filters, unique index): a rename rewrites it here.
+        if (dto.name !== undefined) {
+          await manager
+            .getRepository(Class)
+            .update({ shift_id: id, tenant_id: tenantId }, { shift: dto.name });
+        }
       }
     });
 

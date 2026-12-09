@@ -71,6 +71,7 @@ export interface ClassListFilters {
  * hand-typed here against `OrganisationSettingsDto`'s own shape. */
 export interface OrganisationVocabulary {
   shifts: string[];
+  shift_rows: { id: string; name: string }[];
   versions: string[];
   groups: string[];
 }

@@ -50,6 +50,9 @@
       "save": "Save shifts",
       "invalid": "Give every ticked shift a name, and make it end after it starts.",
       "error": "Could not save the shifts. Try again.",
+      "loadError": "Could not load the shifts.",
+      "loadErrorLink": "Check that the Routines module is on.",
+      "retry": "Retry",
       "default": "Default shift for these classes",
       "required": "Add at least one shift to continue."
     },
