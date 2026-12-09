@@ -104,6 +104,8 @@ x-app: &app
     OTP_SMS_ALLOWED_PREFIXES: ${OTP_SMS_ALLOWED_PREFIXES:-+880}
     # Runtime values for the SPA (one image serves every env, W1.01).
     TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    # Server-side Sentry project (server/src/common/sentry.ts). Unset = server Sentry is a no-op.
+    SENTRY_DSN: ${SENTRY_DSN:-}
     SENTRY_DSN_WEB: ${SENTRY_DSN_WEB:-}
     SENTRY_ENVIRONMENT: ${ENV_NAME}
     SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0.1}

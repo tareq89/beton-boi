@@ -67,7 +67,7 @@
     "path": "people/staff",
     "route": "/staff",
     "roles": ["ADMIN"],
-    "routes": ["/staff", "/staff/$userId"]
+    "routes": ["/staff", "/staff/$userId", "/staff/new"]
   },
   {
     "id": "people.staffImport",

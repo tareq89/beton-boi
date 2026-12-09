@@ -18,7 +18,6 @@ labels:
     settings:help.modulesWords.*,
     settings:categories.modulesWords,
     common:moduleOff.*,
-    onboardingSetup:guided.curriculum.kind.*,
   ]
 helpIds: [administration.modulesWords]
 devices: [desktop]
@@ -226,7 +225,7 @@ The wizard's shift step needs the **Routines** module On. If it is Off, the step
 
 ### In the setup wizard <a href="#task-wizard" id="task-wizard"></a>
 
-In the **Set up your school** wizard, the curriculum step shows the same **Institution kind** cards. See [Creating your school and the setup wizard](../admin/create-school.md#task-wizard) and [Ready-made curriculum](curriculum-preset.md).
+The **Set up your school** wizard does not ask for the institution kind. Set it here instead. See [Creating your school and the setup wizard](../admin/create-school.md#task-wizard).
 
 ---
 

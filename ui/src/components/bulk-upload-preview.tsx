@@ -16,6 +16,7 @@ import { renderDigits } from '../utils/digits';
 import { BulkImportErrorTable } from './bulk-import-error-table';
 import { Button } from './button';
 import { Card } from './card';
+import { Checkbox } from './checkbox';
 import { FileUpload, type FileUploadItem } from './file-upload';
 import { HelpHint } from './help-hint';
 
@@ -65,6 +66,13 @@ export interface BulkUploadPreviewProps<S, C> {
   hideConfirm?: boolean;
   /** A (?) right after the in-card Confirm button (needs a help index entry, Epic 44). */
   helpId?: string | undefined;
+  /** Lets the person import the good rows and leave the problem rows out. The host owns the
+   * box and sends it with the commit; `importableRows` is how many rows would still go in. */
+  skipErrors?: {
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    importableRows: (result: PreviewResult<S>) => number;
+  };
 }
 
 function formatCountdown(remainingMs: number): string {
@@ -107,7 +115,7 @@ export function BulkUploadPreview<S, C>({
   maxFileSize,
   validate,
   commit,
-  canCommit = (result) => result.hard_error_count === 0,
+  canCommit = () => true,
   renderSummary,
   confirmSlot,
   renderCommitting,
@@ -115,6 +123,7 @@ export function BulkUploadPreview<S, C>({
   onControllerChange,
   hideConfirm = false,
   helpId,
+  skipErrors,
 }: BulkUploadPreviewProps<S, C>) {
   const { t } = useTranslation('bulkImport');
   const config = useRegionConfig();
@@ -222,9 +231,16 @@ export function BulkUploadPreview<S, C>({
   const isExpired =
     (state.status === 'preview' || state.status === 'committing') && remainingMs <= 0;
 
+  // Problem rows only stop the import when the person has not chosen to leave them out
+  // (and something would still be imported).
+  const skippingErrors =
+    !!skipErrors?.checked &&
+    (state.status === 'preview' || state.status === 'committing') &&
+    skipErrors.importableRows(state.result) > 0;
+
   const confirmDisabled =
     state.status !== 'preview' ||
-    state.result.hard_error_count > 0 ||
+    (state.result.hard_error_count > 0 && !skippingErrors) ||
     !canCommit(state.result) ||
     slotBlocked ||
     isExpired;
@@ -314,6 +330,30 @@ export function BulkUploadPreview<S, C>({
           <div>{renderSummary(state.result)}</div>
 
           {state.result.errors.length > 0 && <BulkImportErrorTable errors={state.result.errors} />}
+
+          {skipErrors && state.result.hard_error_count > 0 && (
+            <label className="flex min-h-11 items-start gap-3 md:min-h-8">
+              <Checkbox
+                checked={skipErrors.checked}
+                disabled={state.status === 'committing'}
+                onCheckedChange={(checked) => skipErrors.onCheckedChange(checked === true)}
+              />
+              <span>
+                {t('skipErrors.label', {
+                  good: renderDigits(
+                    String(skipErrors.importableRows(state.result)),
+                    config.numerals,
+                  ),
+                  bad: renderDigits(String(state.result.hard_error_count), config.numerals),
+                })}
+                {skipErrors.importableRows(state.result) === 0 && (
+                  <span className="block text-caption text-text-secondary">
+                    {t('skipErrors.nothingToImport')}
+                  </span>
+                )}
+              </span>
+            </label>
+          )}
 
           <p className="flex items-center gap-1 text-caption text-text-secondary">
             <ClockIcon className="size-3.5" aria-hidden="true" />

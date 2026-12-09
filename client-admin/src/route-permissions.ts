@@ -53,6 +53,7 @@ export const STAFF_ROUTE_PERMISSIONS: Record<string, Permission> = {
   '/_staff/staff/': Permission.USER_READ,
   // [13.6.1] Same permission the "Add user" button uses.
   '/_staff/staff/import': Permission.USER_CREATE,
+  '/_staff/staff/new': Permission.USER_CREATE,
   '/_staff/staff/$userId': Permission.USER_READ,
   // [28.3.2] ACR_READ to view; the form itself gates edits on ACR_WRITE.
   '/_staff/staff/$userId_/acr/$assessmentId': Permission.ACR_READ,

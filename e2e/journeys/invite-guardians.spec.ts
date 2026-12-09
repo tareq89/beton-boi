@@ -99,8 +99,7 @@ test('invite guardians in bulk from the guardians list', async ({ page, request 
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: t('guardians.invite.title') })).toBeVisible();
 
-    await dialog.getByRole('button', { name: t('guardians.invite.select.runPreview') }).click();
-    // Move from the "select" step to the "preview" review step — the
+    // Next runs the preview and moves to the review step — the
     // confirm button lives only there.
     await dialog.getByRole('button', { name: t('common.wizard.next') }).click();
 

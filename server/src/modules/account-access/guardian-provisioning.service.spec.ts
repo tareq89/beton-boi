@@ -116,6 +116,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: false,
           join_request: false,
         },
@@ -173,6 +174,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -197,6 +199,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -375,6 +378,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: true,
         },
@@ -395,6 +399,7 @@ describe('GuardianProvisioningService', () => {
           guardian_id: 'g1',
           full_name: 'Guardian One',
           channel: 'SMS',
+          contact: '+8801711111111',
           user_exists: true,
           join_request: false,
         },
@@ -652,7 +657,9 @@ describe('GuardianProvisioningService', () => {
 
     it('[503] uses the enqueue-failure record queued count as the total', async () => {
       auditLogRepo.createQueryBuilder
-        .mockReturnValueOnce(fakeQueryBuilder({ one: { new_values: { batch_id: 'b1', queued: 2 } } }))
+        .mockReturnValueOnce(
+          fakeQueryBuilder({ one: { new_values: { batch_id: 'b1', queued: 2 } } }),
+        )
         .mockReturnValueOnce(fakeQueryBuilder({ rawOne: { count: '0' } }))
         .mockReturnValueOnce(
           fakeQueryBuilder({ one: { new_values: { enqueue_failed: true, queued: 1 } } }),

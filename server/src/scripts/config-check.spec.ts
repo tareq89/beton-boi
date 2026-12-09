@@ -346,6 +346,7 @@ describe('runStackConfigCheck', () => {
       'UMAMI_API_URL',
       'UMAMI_API_TOKEN',
       'TURNSTILE_SITE_KEY',
+      'SENTRY_DSN',
       'SENTRY_DSN_WEB',
       'SENTRY_ENVIRONMENT',
       'SENTRY_TRACES_SAMPLE_RATE',

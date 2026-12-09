@@ -197,6 +197,64 @@ describe('StaffImportView', () => {
     expect(screen.getByRole('link', { name: 'See staff' }).getAttribute('href')).toBe('/staff');
   });
 
+  it("shows the problem row's own cells and sends skip_error_rows when the good rows are imported alone", async () => {
+    let body: unknown;
+    server.use(
+      http.post('/api/v1/users/bulk-upload/validate', () =>
+        HttpResponse.json({
+          ...preview,
+          errors: [
+            {
+              row: 6,
+              column: 'mobile',
+              message: 'x',
+              severity: 'error',
+              code: 'MOBILE_INVALID',
+              value: 'abc',
+              row_data: { name: 'Bad Mobile', mobile: 'abc' },
+            },
+          ],
+          hard_error_count: 1,
+        }),
+      ),
+      http.post('/api/v1/users/bulk-upload/commit', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({
+          created: 2,
+          restored: 1,
+          skipped: 1,
+          invited: 0,
+          failed: [],
+          invite_failed: [],
+        });
+      }),
+    );
+    renderView();
+    const user = await upload();
+    // The row's own cells sit beside the problem.
+    expect(await screen.findByText('name: Bad Mobile · mobile: abc')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm' }).hasAttribute('disabled')).toBe(true);
+
+    await user.click(
+      screen.getByRole('checkbox', { name: /good rows and leave out the .* problem rows/ }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByText('Import finished')).toBeTruthy();
+    expect(body).toEqual({
+      staging_id: preview.staging_id,
+      send_invitations: true,
+      skip_error_rows: true,
+    });
+  });
+
+  it('is a full page: Close goes back to the staff list', async () => {
+    const { router } = renderView();
+    await screen.findByText('Each person needs a mobile number or an email.');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
+    expect(router.state.location.pathname).toBe('/staff');
+  });
+
   it('writes nothing before confirm', async () => {
     let commits = 0;
     server.use(

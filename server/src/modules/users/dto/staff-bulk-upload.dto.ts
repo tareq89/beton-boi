@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsNotEmpty, IsUUID } from 'class-validator';
+import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
+import { IsBoolean, IsNotEmpty, IsOptional, IsUUID } from 'class-validator';
 import { BulkImportErrorDto } from '../../bulk-import/dto/bulk-import.dto';
 
 export class StaffImportPreviewRowDto {
@@ -31,6 +31,13 @@ export class StaffImportCommitDto {
 
   @IsBoolean()
   send_invitations: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Import the rows without problems and leave the problem rows out',
+  })
+  @IsOptional()
+  @IsBoolean()
+  skip_error_rows?: boolean;
 }
 
 export class StaffImportResultDto {

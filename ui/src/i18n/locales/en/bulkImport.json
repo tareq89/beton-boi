@@ -40,6 +40,11 @@
       "DUE_BEFORE_ASSIGNED": "The due date is before the assigned date.",
       "NO_ACCESS": "You do not have access to this class, section and subject.",
       "ROW_INVALID": "This row is not valid."
-    }
+    },
+    "columnRowData": "Row contents"
+  },
+  "skipErrors": {
+    "label": "Import the {{good}} good rows and leave out the {{bad}} problem rows",
+    "nothingToImport": "Every row has a problem, so there is nothing to import yet."
   }
 }

@@ -30,24 +30,15 @@ describe('InviteGuardiansDialog', () => {
     );
     await localeReady;
 
-    // Advancing straight to the review step without previewing first —
-    // the mandatory gate lives on Submit, not on Next.
+    // Next runs the preview itself; the confirm gate stays disabled until it has answered.
     await user.click(await screen.findByRole('button', { name: 'Next' }));
-    expect(await screen.findByText('Check the preview to see who will be invited.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Send invitations' }).hasAttribute('disabled')).toBe(
-      true,
-    );
-
-    // Back to the select step to run the preview.
-    await user.click(screen.getByRole('button', { name: 'Back' }));
-    await user.click(screen.getByRole('button', { name: 'Preview invitations' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Next' })).toBeTruthy());
-    await user.click(screen.getByRole('button', { name: 'Next' }));
-
     expect(await screen.findByText('2 guardian(s) will be invited — 1 skipped.')).toBeTruthy();
-    expect(screen.getByText('Rahim Uddin — SMS')).toBeTruthy();
+    // The number or address each invite goes to sits next to the channel, phone or email alike.
+    expect(screen.getByText(/Rahim Uddin — SMS/)).toBeTruthy();
+    expect(screen.getByText('01712345678')).toBeTruthy();
     // The channel is its translated label, not the raw `EMAIL` enum.
-    expect(screen.getByText('Karim Mia — Email')).toBeTruthy();
+    expect(screen.getByText(/Karim Mia — Email/)).toBeTruthy();
+    expect(screen.getByText('karim@example.com')).toBeTruthy();
     expect(screen.queryByText(/EMAIL/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Send invitations' }).hasAttribute('disabled')).toBe(
       false,
@@ -63,7 +54,6 @@ describe('InviteGuardiansDialog', () => {
     );
     await localeReady;
 
-    await user.click(screen.getByRole('button', { name: 'Preview invitations' }));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
 
     expect(await screen.findByText('0 guardian(s) will be invited — 1 skipped.')).toBeTruthy();
@@ -77,7 +67,6 @@ describe('InviteGuardiansDialog', () => {
     );
     await localeReady;
 
-    await user.click(screen.getByRole('button', { name: 'Preview invitations' }));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
     await waitFor(() =>
       expect(
@@ -101,7 +90,13 @@ describe('InviteGuardiansDialog', () => {
           // The first slice carries a cursor; the slice asked for with `after` is the last one.
           next_after: body.after ? null : 'cursor-1',
           to_invite: [
-            { guardian_id: 'g1', full_name: 'Rahim Uddin', channel: 'SMS', user_exists: false },
+            {
+              guardian_id: 'g1',
+              full_name: 'Rahim Uddin',
+              channel: 'SMS',
+              contact: '01712345678',
+              user_exists: false,
+            },
           ],
           skipped: [],
         });
@@ -121,7 +116,6 @@ describe('InviteGuardiansDialog', () => {
     );
     await localeReady;
 
-    await user.click(screen.getByRole('button', { name: 'Preview invitations' }));
     await user.click(await screen.findByRole('button', { name: 'Next' }));
     expect(await screen.findByText(/shows the first 1000 guardians/)).toBeTruthy();
 
@@ -132,7 +126,7 @@ describe('InviteGuardiansDialog', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Send invitations' }));
     await user.click(await screen.findByRole('button', { name: 'Next 1000' }));
-    await user.click(await screen.findByRole('button', { name: 'Preview invitations' }));
+    await user.click(await screen.findByRole('button', { name: 'Next' }));
 
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[0]).toEqual({ all: true });

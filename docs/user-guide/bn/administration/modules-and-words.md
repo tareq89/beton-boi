@@ -18,7 +18,6 @@ labels:
     settings:help.modulesWords.*,
     settings:categories.modulesWords,
     common:moduleOff.*,
-    onboardingSetup:guided.curriculum.kind.*,
   ]
 helpIds: [administration.modulesWords]
 devices: [desktop]
@@ -226,7 +225,7 @@ knownIssues:
 
 ### সেটআপ উইজার্ডে <a href="#task-wizard" id="task-wizard"></a>
 
-**আপনার স্কুল সাজান** উইজার্ডের শিক্ষাক্রমের ধাপে একই **প্রতিষ্ঠানের ধরন**-এর কার্ড থাকে। দেখুন [স্কুল তৈরি করা ও সেটআপ উইজার্ড](../admin/create-school.md#task-wizard) আর [তৈরি শিক্ষাক্রম](curriculum-preset.md)।
+**আপনার স্কুল সাজান** উইজার্ডে প্রতিষ্ঠানের ধরন বাছতে হয় না; এখানে ঠিক করুন। দেখুন [স্কুল তৈরি করা ও সেটআপ উইজার্ড](../admin/create-school.md#task-wizard)।
 
 ---
 

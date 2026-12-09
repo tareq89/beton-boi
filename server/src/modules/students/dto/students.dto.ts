@@ -706,6 +706,14 @@ export class CommitBulkUploadDto {
   @IsUUID('4', { message: 'staging_id must be a valid id' })
   @IsNotEmpty({ message: 'Missing required field: staging_id' })
   staging_id: string;
+
+  /** Import the rows without problems and leave the problem rows out. */
+  @ApiPropertyOptional({
+    description: 'Import the rows without problems and leave the problem rows out',
+  })
+  @IsOptional()
+  @IsBoolean()
+  skip_error_rows?: boolean;
 }
 
 export class QueryGuardianDto {

@@ -41,6 +41,11 @@ export const UNREGISTERED_ACTIONS: readonly UnregisteredAction[] = [
 
 export const PALETTE_ALLOW_LIST: readonly PaletteAllowListEntry[] = [
   {
+    file: `${R}_staff/staff/-add-user-dialog.tsx`,
+    reason:
+      'the same form as the /staff/new page; the palette action `staff.add` opens that page, the staff list button opens this dialog',
+  },
+  {
     file: `${R}_staff/academic-years/-set-current-dialog.tsx`,
     reason:
       'confirm for one year, opened from that year header or list row; the palette cannot name which year',

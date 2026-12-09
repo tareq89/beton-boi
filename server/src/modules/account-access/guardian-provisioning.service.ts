@@ -132,7 +132,13 @@ export class GuardianProvisioningService {
     tenantId: string,
   ): Promise<
     | { kind: 'skip'; reason: InviteSkipReason }
-    | { kind: 'invite'; user: User | null; channel: 'SMS' | 'EMAIL'; join_request: boolean }
+    | {
+        kind: 'invite';
+        user: User | null;
+        channel: 'SMS' | 'EMAIL';
+        contact: string;
+        join_request: boolean;
+      }
   > {
     if (guardian.notifications_enabled === false) {
       return { kind: 'skip', reason: 'notifications_disabled' };
@@ -208,7 +214,13 @@ export class GuardianProvisioningService {
         }));
     }
 
-    return { kind: 'invite', user, channel: channel.medium, join_request: joinRequest };
+    return {
+      kind: 'invite',
+      user,
+      channel: channel.medium,
+      contact: channel.to,
+      join_request: joinRequest,
+    };
   }
 
   async preview(
@@ -244,6 +256,7 @@ export class GuardianProvisioningService {
           guardian_id: guardian.id,
           full_name: guardian.full_name,
           channel: result.channel,
+          contact: result.contact,
           user_exists: result.user != null,
           join_request: result.join_request,
         });

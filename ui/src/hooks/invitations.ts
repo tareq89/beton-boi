@@ -37,6 +37,8 @@ export interface InvitePreviewEntry {
   guardian_id: string;
   full_name: string;
   channel: InviteChannel;
+  /** The email or phone number the invite goes to. */
+  contact: string;
   user_exists: boolean;
 }
 

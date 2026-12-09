@@ -140,6 +140,7 @@ import { Route as StaffStaffIndexRouteImport } from './routes/_staff/staff/index
 import { Route as StaffStaffUserIdRouteImport } from './routes/_staff/staff/$userId'
 import { Route as StaffStaffEvaluationsRouteImport } from './routes/_staff/staff/evaluations'
 import { Route as StaffStaffImportRouteImport } from './routes/_staff/staff/import'
+import { Route as StaffStaffNewRouteImport } from './routes/_staff/staff/new'
 import { Route as StaffStaffTeachingAssignmentsRouteImport } from './routes/_staff/staff/teaching-assignments'
 import { Route as StaffStudentsIndexRouteImport } from './routes/_staff/students/index'
 import { Route as StaffStudentsStudentIdRouteImport } from './routes/_staff/students/$studentId'
@@ -889,6 +890,11 @@ const StaffStaffImportRoute = StaffStaffImportRouteImport.update({
   path: '/staff/import',
   getParentRoute: () => StaffRoute,
 } as any)
+const StaffStaffNewRoute = StaffStaffNewRouteImport.update({
+  id: '/staff/new',
+  path: '/staff/new',
+  getParentRoute: () => StaffRoute,
+} as any)
 const StaffStaffTeachingAssignmentsRoute =
   StaffStaffTeachingAssignmentsRouteImport.update({
     id: '/staff/teaching-assignments',
@@ -1406,6 +1412,7 @@ export interface FileRoutesByFullPath {
   '/staff/$userId': typeof StaffStaffUserIdRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/import': typeof StaffStaffImportRoute
+  '/staff/new': typeof StaffStaffNewRoute
   '/staff/teaching-assignments': typeof StaffStaffTeachingAssignmentsRoute
   '/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/students/import': typeof StaffStudentsImportRoute
@@ -1608,6 +1615,7 @@ export interface FileRoutesByTo {
   '/staff/$userId': typeof StaffStaffUserIdRoute
   '/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/staff/import': typeof StaffStaffImportRoute
+  '/staff/new': typeof StaffStaffNewRoute
   '/staff/teaching-assignments': typeof StaffStaffTeachingAssignmentsRoute
   '/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/students/import': typeof StaffStudentsImportRoute
@@ -1817,6 +1825,7 @@ export interface FileRoutesById {
   '/_staff/staff/$userId': typeof StaffStaffUserIdRoute
   '/_staff/staff/evaluations': typeof StaffStaffEvaluationsRoute
   '/_staff/staff/import': typeof StaffStaffImportRoute
+  '/_staff/staff/new': typeof StaffStaffNewRoute
   '/_staff/staff/teaching-assignments': typeof StaffStaffTeachingAssignmentsRoute
   '/_staff/students/$studentId': typeof StaffStudentsStudentIdRoute
   '/_staff/students/import': typeof StaffStudentsImportRoute
@@ -2025,6 +2034,7 @@ export interface FileRouteTypes {
     | '/staff/$userId'
     | '/staff/evaluations'
     | '/staff/import'
+    | '/staff/new'
     | '/staff/teaching-assignments'
     | '/students/$studentId'
     | '/students/import'
@@ -2227,6 +2237,7 @@ export interface FileRouteTypes {
     | '/staff/$userId'
     | '/staff/evaluations'
     | '/staff/import'
+    | '/staff/new'
     | '/staff/teaching-assignments'
     | '/students/$studentId'
     | '/students/import'
@@ -2435,6 +2446,7 @@ export interface FileRouteTypes {
     | '/_staff/staff/$userId'
     | '/_staff/staff/evaluations'
     | '/_staff/staff/import'
+    | '/_staff/staff/new'
     | '/_staff/staff/teaching-assignments'
     | '/_staff/students/$studentId'
     | '/_staff/students/import'
@@ -3492,6 +3504,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StaffStaffImportRouteImport
       parentRoute: typeof StaffRoute
     }
+    '/_staff/staff/new': {
+      id: '/_staff/staff/new'
+      path: '/staff/new'
+      fullPath: '/staff/new'
+      preLoaderRoute: typeof StaffStaffNewRouteImport
+      parentRoute: typeof StaffRoute
+    }
     '/_staff/staff/teaching-assignments': {
       id: '/_staff/staff/teaching-assignments'
       path: '/staff/teaching-assignments'
@@ -4179,6 +4198,7 @@ interface StaffRouteChildren {
   StaffStaffUserIdRoute: typeof StaffStaffUserIdRoute
   StaffStaffEvaluationsRoute: typeof StaffStaffEvaluationsRoute
   StaffStaffImportRoute: typeof StaffStaffImportRoute
+  StaffStaffNewRoute: typeof StaffStaffNewRoute
   StaffStaffTeachingAssignmentsRoute: typeof StaffStaffTeachingAssignmentsRoute
   StaffStudentsStudentIdRoute: typeof StaffStudentsStudentIdRoute
   StaffStudentsImportRoute: typeof StaffStudentsImportRoute
@@ -4307,6 +4327,7 @@ const StaffRouteChildren: StaffRouteChildren = {
   StaffStaffUserIdRoute: StaffStaffUserIdRoute,
   StaffStaffEvaluationsRoute: StaffStaffEvaluationsRoute,
   StaffStaffImportRoute: StaffStaffImportRoute,
+  StaffStaffNewRoute: StaffStaffNewRoute,
   StaffStaffTeachingAssignmentsRoute: StaffStaffTeachingAssignmentsRoute,
   StaffStudentsStudentIdRoute: StaffStudentsStudentIdRoute,
   StaffStudentsImportRoute: StaffStudentsImportRoute,

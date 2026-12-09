@@ -46,7 +46,7 @@ function baseResult(overrides: Partial<PreviewResult<Summary>> = {}): PreviewRes
 async function renderPreview(
   props: Partial<React.ComponentProps<typeof BulkUploadPreview<Summary, CommitResult>>> = {},
 ) {
-  const { canCommit, confirmSlot, onControllerChange, hideConfirm, ...rest } = props;
+  const { canCommit, confirmSlot, onControllerChange, hideConfirm, skipErrors, ...rest } = props;
   const result = renderWithProviders(
     <BulkUploadPreview<Summary, CommitResult>
       validate={rest.validate ?? vi.fn().mockResolvedValue(baseResult())}
@@ -57,6 +57,7 @@ async function renderPreview(
       {...(confirmSlot ? { confirmSlot } : {})}
       {...(onControllerChange ? { onControllerChange } : {})}
       {...(hideConfirm ? { hideConfirm } : {})}
+      {...(skipErrors ? { skipErrors } : {})}
       {...(rest.accept ? { accept: rest.accept } : {})}
     />,
     { locale: 'en' },
@@ -262,6 +263,88 @@ describe('BulkUploadPreview', () => {
     await screen.findByText('Rows with problems');
     expect(screen.getByText('Sheet1')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Download problem rows (CSV)' })).toBeTruthy();
+  });
+
+  it("shows each problem row's own cells beside the problem, and in the CSV header", async () => {
+    const errors: BulkImportError[] = [
+      {
+        row: 3,
+        column: 'mobile',
+        message: 'bad',
+        severity: 'error',
+        row_data: { name: 'Karim', email: 'k@example.com' },
+      },
+    ];
+    const validate = vi.fn().mockResolvedValue(baseResult({ errors, hard_error_count: 1 }));
+    await renderPreview({ validate });
+
+    await selectFile();
+    await screen.findByText('Rows with problems');
+    expect(screen.getByText('Row contents')).toBeTruthy();
+    expect(screen.getByText('name: Karim · email: k@example.com')).toBeTruthy();
+  });
+
+  it('omits the row contents column when the server sent none', async () => {
+    const errors: BulkImportError[] = [{ row: 1, column: 'x', message: 'bad', severity: 'error' }];
+    const validate = vi.fn().mockResolvedValue(baseResult({ errors, hard_error_count: 1 }));
+    await renderPreview({ validate });
+
+    await selectFile();
+    await screen.findByText('Rows with problems');
+    expect(screen.queryByText('Row contents')).toBeNull();
+  });
+
+  describe('skipErrors', () => {
+    const errors: BulkImportError[] = [{ row: 3, column: 'x', message: 'bad', severity: 'error' }];
+    const withProblems = () =>
+      vi.fn().mockResolvedValue(baseResult({ errors, hard_error_count: 1 }));
+
+    it('keeps Confirm off while problem rows are not skipped, then lets it through once ticked', async () => {
+      function Host({ rows }: { rows: number }) {
+        const [checked, setChecked] = React.useState(false);
+        return (
+          <BulkUploadPreview<Summary, CommitResult>
+            validate={withProblems()}
+            commit={vi.fn()}
+            renderSummary={renderSummary}
+            renderDone={renderDone}
+            skipErrors={{ checked, onCheckedChange: setChecked, importableRows: () => rows }}
+          />
+        );
+      }
+      const { localeReady } = renderWithProviders(<Host rows={4} />, { locale: 'en' });
+      await localeReady;
+      await selectFile();
+
+      const confirm = await screen.findByRole('button', { name: 'Confirm' });
+      expect(confirm.hasAttribute('disabled')).toBe(true);
+      await userEvent.setup().click(
+        // The numbers follow the region's numerals, so only the words are matched.
+        screen.getByRole('checkbox', { name: /good rows and leave out the .* problem rows/ }),
+      );
+      expect(screen.getByRole('button', { name: 'Confirm' }).hasAttribute('disabled')).toBe(false);
+    });
+
+    it('stays blocked when every row has a problem, even if ticked', async () => {
+      await renderPreview({
+        validate: withProblems(),
+        skipErrors: { checked: true, onCheckedChange: vi.fn(), importableRows: () => 0 },
+      });
+      await selectFile();
+
+      expect(await screen.findByText(/nothing to import yet/)).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Confirm' }).hasAttribute('disabled')).toBe(true);
+    });
+
+    it('offers no checkbox when there are no problem rows', async () => {
+      await renderPreview({
+        skipErrors: { checked: false, onCheckedChange: vi.fn(), importableRows: () => 5 },
+      });
+      await selectFile();
+
+      await screen.findByRole('button', { name: 'Confirm' });
+      expect(screen.queryByRole('checkbox')).toBeNull();
+    });
   });
 
   it('omits the tab column when no error carries a tab', async () => {

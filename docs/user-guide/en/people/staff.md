@@ -7,6 +7,7 @@ sources:
   - client-admin/src/routes/_staff/staff/index.tsx
   - client-admin/src/routes/_staff/staff/$userId.tsx
   - client-admin/src/routes/_staff/staff/-add-user-dialog.tsx
+  - client-admin/src/routes/_staff/staff/new.tsx
   - client-admin/src/routes/_staff/staff/-edit-user-dialog.tsx
   - client-admin/src/routes/_staff/staff/-promote-teacher-dialog.tsx
   - client-admin/src/routes/_staff/staff/-edit-teacher-dialog.tsx
@@ -101,12 +102,12 @@ This page is about the **staff list**. The list holds everyone at the school: te
 
 **From the left menu:** press **People → Staff**. Start at step 1 below.
 
-**From search:** in the search box at the top (Ctrl+K) type **Add staff member** or **Make a staff member a teacher** and choose it. → The staff list opens with the matching dialog already open (**Add staff member** or **Give a teacher profile**). How search works: [Find any page](../start/find-anything.md).
+**From search:** in the search box at the top (Ctrl+K) type **Add staff member** or **Make a staff member a teacher** and choose it. → **Add staff member** opens its own page; **Make a staff member a teacher** opens the staff list with the **Give a teacher profile** dialog already open. How search works: [Find any page](../start/find-anything.md).
 
 **From the setup wizard of a new school:**
 
 1. In the wizard's **Add your people** step, on the **Teachers and staff** card, press **Add one by one**. The rest of the wizard: [Creating a school and the setup wizard](../admin/create-school.md).
-2. → The staff list opens with the **Add staff member** dialog already open. Start at step 3 below.
+2. → A full **Add staff member** page opens (not a dialog). **Close** or **Cancel** takes you back to the wizard. Start at step 3 below. After you press **Add staff member** (step 6), the page closes and you are back in the wizard, not the staff list.
 
 ---
 

@@ -40,6 +40,14 @@ export function BulkImportErrorTable({
   // A server that sends only a code (the marks sheet) has no value to show; an "(empty)"
   // column beside "Above full marks" would mislead.
   const showValue = errors.some((error) => error.value);
+  // The row's other cells, when the server sent them: a problem is easier to fix with its row beside it.
+  const showRowData = errors.some(
+    (error) => error.row_data && Object.keys(error.row_data).length > 0,
+  );
+  const rowDataOf = (error: BulkImportError) =>
+    Object.entries(error.row_data ?? {})
+      .map(([key, text]) => `${key}: ${text}`)
+      .join(' · ');
   const rowIndex = React.useMemo(
     () => new Map(errors.map((error, index) => [error, index])),
     [errors],
@@ -80,6 +88,15 @@ export function BulkImportErrorTable({
       header: t('errors.columnMessage'),
       accessorFn: (error) => messageOf(error),
     },
+    ...(showRowData
+      ? [
+          {
+            id: 'rowData',
+            header: t('errors.columnRowData'),
+            accessorFn: (error: BulkImportError) => rowDataOf(error),
+          } satisfies DataTableColumn<BulkImportError>,
+        ]
+      : []),
     {
       id: 'severity',
       header: t('errors.columnSeverity'),
@@ -100,6 +117,7 @@ export function BulkImportErrorTable({
       t('errors.columnColumn'),
       ...(showValue ? [t('errors.columnValue')] : []),
       t('errors.columnMessage'),
+      ...(showRowData ? [t('errors.columnRowData')] : []),
       t('errors.columnSeverity'),
     ];
     downloadCsv(csvFileName, [
@@ -110,6 +128,7 @@ export function BulkImportErrorTable({
         error.column ?? '',
         ...(showValue ? [error.value ?? ''] : []),
         messageOf(error),
+        ...(showRowData ? [rowDataOf(error)] : []),
         t(`errors.severity.${error.severity}`),
       ]),
     ]);

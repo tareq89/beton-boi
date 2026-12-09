@@ -159,7 +159,12 @@ export class StudentController implements OnModuleInit {
     @CurrentTenant() tenant: { id: string; role: string },
     @CurrentUser() user: JwtPayload,
   ) {
-    return this.bulkUploadService.commit(dto.staging_id, tenant.id, user.sub);
+    return this.bulkUploadService.commit(
+      dto.staging_id,
+      tenant.id,
+      user.sub,
+      dto.skip_error_rows === true,
+    );
   }
 
   @Get('students')

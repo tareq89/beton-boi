@@ -283,6 +283,55 @@ describe('/students/import', () => {
     expect(screen.getByRole('button', { name: 'Go to the student list' })).toBeTruthy();
   });
 
+  it("shows the problem row's cells and imports only the good rows when asked", async () => {
+    let commitBody: unknown;
+    server.use(
+      validateHandler({
+        ...cleanPreviewBody,
+        rows_to_create: 2,
+        errors: [
+          {
+            row: 4,
+            column: 'class',
+            message: 'Class "9" does not exist',
+            severity: 'error',
+            row_data: { student_name: 'Salma', class: '9' },
+          },
+        ],
+        hard_error_count: 1,
+      }),
+      http.post('/api/v1/students/bulk-upload/commit', async ({ request }) => {
+        commitBody = await request.json();
+        return HttpResponse.json(
+          {
+            total_rows: 2,
+            success_count: 2,
+            error_count: 0,
+            created_student_ids: ['a', 'b'],
+            errors: [],
+          },
+          { status: 201 },
+        );
+      }),
+    );
+    renderImportPage();
+    await uploadFile(makeFile('students.csv'));
+
+    expect(await screen.findByText('student_name: Salma · class: 9')).toBeTruthy();
+    const importButton = screen.getByRole('button', { name: /^Import .+ students$/ });
+    expect(importButton.hasAttribute('disabled')).toBe(true);
+
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole('checkbox', { name: /good rows and leave out the .* problem rows/ }),
+    );
+    await waitFor(() => expect(importButton.hasAttribute('disabled')).toBe(false));
+    await user.click(importButton);
+
+    await screen.findByText(`All ${formatNumber(2, REGION_BD_EN)} students were imported.`);
+    expect(commitBody).toMatchObject({ skip_error_rows: true });
+  });
+
   it('surfaces a whole-request 400 from validate as a failed state', async () => {
     server.use(
       validateHandler(
