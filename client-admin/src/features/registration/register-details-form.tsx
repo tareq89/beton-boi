@@ -258,6 +258,11 @@ export function RegisterDetailsForm({
                             href={`/legal/${part}`}
                             className="text-primary underline underline-offset-2"
                             onClick={(e) => {
+                              // Ctrl/Cmd/Shift-click keeps the browser's new tab or window.
+                              if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                                e.stopPropagation();
+                                return;
+                              }
                               e.preventDefault();
                               e.stopPropagation();
                               setLegalDoc(part as LegalDocument);

@@ -3,7 +3,7 @@
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Test and example values live only in these paths"
 paths = [
   '''\.env\.example$''',
@@ -15,7 +15,6 @@ paths = [
   # Throwaway SETTINGS_ENCRYPTION_KEY the CI jobs give their own empty database.
   '''^\.github/workflows/ci\.yml$''',
   '''^\.github/workflows/nightly-quality\.yml$''',
-  '''^\.github/workflows/nightly-e2e\.yml$''',
   # Fixtures, in test files and scripts.
   '''.*\.test\.(ts|tsx|sh)$''',
   '''.*\.spec\.mjs$''',
@@ -26,3 +25,11 @@ paths = [
   # Built output that only exists in old history.
   '''^ui/storybook-static/''',
 ]
+
+# nightly-e2e.yml: only the throwaway key, so a real token in that file is still reported.
+[[allowlists]]
+description = "Public throwaway CI encryption key"
+condition = "AND"
+paths = ['''^\.github/workflows/nightly-e2e\.yml$''']
+regexes = ['''YmSqNpwxzusjAF12JSD\+JNe\+3LXrbNJiQza2yTnQyR0=''']
+regexTarget = "line"

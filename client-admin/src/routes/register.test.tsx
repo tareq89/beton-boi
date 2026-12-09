@@ -18,18 +18,18 @@ describe('/register consent line (59.3.02)', () => {
   it.each([
     ['en', ['Terms', 'Privacy policy', 'Data agreement']],
     ['bn', ['শর্তাবলি', 'গোপনীয়তা নীতি', 'তথ্য চুক্তি']],
-  ] as const)('shows the three documents as buttons in %s', async (locale, names) => {
+  ] as const)('shows the three documents as links in %s', async (locale, names) => {
     open(locale);
 
     for (const name of names) {
-      expect(await screen.findByRole('button', { name })).toBeTruthy();
+      expect(await screen.findByRole('link', { name })).toBeTruthy();
     }
   });
 
   it('opening a document does not tick the checkbox', async () => {
     open('en');
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Terms' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Terms' }));
     // The open dialog aria-hides the page behind it (Radix), and a hidden
     // native checkbox sits beside the Radix one — target the consent
     // checkbox by its id. It must still be unchecked: merely READING a
