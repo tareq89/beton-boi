@@ -107,7 +107,7 @@ This page is about the **staff list**. The list holds everyone at the school: te
 **From the setup wizard of a new school:**
 
 1. In the wizard's **Add your people** step, on the **Teachers and staff** card, press **Add one by one**. The rest of the wizard: [Creating a school and the setup wizard](../admin/create-school.md).
-2. → A full **Add staff member** page opens (not a dialog). **Close** or **Cancel** takes you back to the wizard. Start at step 3 below.
+2. → A full **Add staff member** page opens (not a dialog). **Close** or **Cancel** takes you back to the wizard. Start at step 3 below. After you press **Add staff member** (step 6), the page closes and you are back in the wizard, not the staff list.
 
 ---
 

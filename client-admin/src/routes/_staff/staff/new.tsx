@@ -1,5 +1,5 @@
 import { Button, RoutePending } from '@biddaloy/ui/components';
-import { useTranslation } from '@biddaloy/ui/i18n';
+import { RegionConfigProvider, useTenantRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { FullPageShell, PageContainer } from '@biddaloy/ui/shells';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
@@ -23,6 +23,7 @@ export const Route = createFileRoute('/_staff/staff/new')({
 
 function NewStaffPage() {
   const { t } = useTranslation('staff');
+  const regionConfig = useTenantRegionConfig();
   const navigate = useNavigate();
   const fromWelcome = Route.useSearch().from === 'welcome';
   const close = () =>
@@ -32,23 +33,25 @@ function NewStaffPage() {
 
   return (
     <FullPageShell title={t('addUser.title')} onClose={close}>
-      <PageContainer size="narrow">
-        <p className="text-text-secondary">{t('addUser.description')}</p>
-        <AddUserForm
-          onDone={close}
-          header={null}
-          cancel={
-            <Button type="button" variant="outline" onClick={close}>
-              {t('actions.cancel', { ns: 'common' })}
-            </Button>
-          }
-        />
-      </PageContainer>
+      <RegionConfigProvider value={regionConfig}>
+        <PageContainer size="narrow">
+          <p className="text-text-secondary">{t('addUser.description')}</p>
+          <AddUserForm
+            onDone={close}
+            header={null}
+            cancel={
+              <Button type="button" variant="outline" onClick={close}>
+                {t('actions.cancel', { ns: 'common' })}
+              </Button>
+            }
+          />
+        </PageContainer>
+      </RegionConfigProvider>
     </FullPageShell>
   );
 }
 
 function NewStaffPending() {
-  const { t } = useTranslation('nav');
-  return <RoutePending variant="form" label={t('routePending.label')} />;
+  const { t } = useTranslation('staff');
+  return <RoutePending variant="form" label={t('routePending.label', { ns: 'nav' })} />;
 }
