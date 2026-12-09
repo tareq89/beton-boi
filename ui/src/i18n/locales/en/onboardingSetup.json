@@ -61,15 +61,7 @@
       "hint": "Pick a ready-made list of classes and subjects. You can change it later.",
       "blocked": "Your school already has classes or students, so a ready-made curriculum cannot be applied.",
       "byHand": "Set up by hand",
-      "skip": "Skip this step",
-      "kind": {
-        "title": "Institution kind",
-        "intro": "Optional. Pick the kind that fits your institution. We turn on the modules and words that suit it. You can change this later in Settings.",
-        "skip": "Leave as it is",
-        "apply": "Apply this kind",
-        "applyError": "Could not set the institution kind. Nothing was changed. You can do it later in",
-        "applyErrorLink": "Settings › Modules & words"
-      }
+      "skip": "Skip this step"
     },
     "sections": {
       "title": "$t(common:entities.section_other)",
