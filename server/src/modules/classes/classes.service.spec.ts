@@ -128,7 +128,12 @@ describe('ClassService.organisationVocabulary [33.4.1]', () => {
     );
     const result = await service.organisationVocabulary(TENANT_ID);
     // Only this tenant's shift; the stale settings list is ignored.
-    expect(result).toEqual({ groups: [], shifts: ['Morning'], versions: ['Bangla'] });
+    expect(result).toEqual({
+      groups: [],
+      shifts: ['Morning'],
+      shift_rows: [{ id: MORNING.id, name: 'Morning' }],
+      versions: ['Bangla'],
+    });
     expect(settingsReader.organisationVocabulary).toHaveBeenCalledWith(TENANT_ID);
   });
 });
