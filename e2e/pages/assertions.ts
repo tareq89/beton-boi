@@ -15,16 +15,36 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
   const { overflow, wide } = await page.evaluate(() => {
     const el = document.documentElement;
     const overflow = el.scrollWidth - el.clientWidth;
-    // On failure, name the deepest elements whose right edge passes the viewport.
+    // On failure, name the elements whose right edge passes the viewport.
     const wide: string[] = [];
     if (overflow > 1) {
       for (const node of document.body.querySelectorAll('*')) {
         if (node.getBoundingClientRect().right <= el.clientWidth + 1) continue;
-        if ([...node.children].some((c) => c.getBoundingClientRect().right > el.clientWidth + 1)) {
+        // Content a fitting ancestor clips (truncate, overflow-hidden) cannot scroll the page.
+        let clipped = false;
+        for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (
+            getComputedStyle(p).overflowX !== 'visible' &&
+            p.getBoundingClientRect().right <= el.clientWidth + 1
+          ) {
+            clipped = true;
+            break;
+          }
+        }
+        if (clipped) continue;
+        // The outermost one: its parent still fits, so it names the component that overflows.
+        const parent = node.parentElement;
+        if (
+          parent &&
+          parent !== document.body &&
+          parent.getBoundingClientRect().right > el.clientWidth + 1
+        ) {
           continue;
         }
-        const classes = [...node.classList].slice(0, 3).join('.');
-        wide.push(`${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''}`);
+        const classes = [...node.classList].slice(0, 4).join('.');
+        const label =
+          node.getAttribute('aria-label') ?? node.textContent?.trim().slice(0, 30) ?? '';
+        wide.push(`${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''} "${label}"`);
         if (wide.length >= 5) break;
       }
     }
