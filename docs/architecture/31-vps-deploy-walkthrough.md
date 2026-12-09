@@ -643,7 +643,7 @@ bash scripts/bootstrap-secrets.sh
 wrote infra/secrets/edge.enc.env (16 keys, FILL_ME: 1)
 wrote infra/secrets/ops.enc.env (2 keys, FILL_ME: 0)
 wrote infra/secrets/prod.enc.env (35 keys, FILL_ME: 7)
-wrote infra/secrets/staging.enc.env (36 keys, FILL_ME: 2)
+wrote infra/secrets/staging.enc.env (36 keys, FILL_ME: 7)
 wrote infra/secrets/demo.enc.env (23 keys, FILL_ME: 1)
 ```
 
@@ -660,7 +660,7 @@ What [scripts/bootstrap-secrets.sh](../../scripts/bootstrap-secrets.sh) does for
 - Sets the smoke-test logins: `smoke-admin@`, `smoke-teacher@`, `smoke-super@<DOMAIN>`, with random
   passwords, and a **placeholder** school slug `smoke-test-school`. You create the accounts in
   Part 12 and replace the slug with the real one there.
-- Writes `FILL_ME` for the eleven values only you have.
+- Writes `FILL_ME` for the sixteen values only you have.
 - **Leaves empty keys out.** sops keeps an empty value in plain text, which the repo's secrets guard
   refuses. Add a key later with `sops set` (next step).
 
@@ -673,7 +673,7 @@ Paste this helper once per terminal. It asks for the value without showing it:
 setsecret() { printf "%s → %s: " "$1" "$2"; read -rs v; echo; sops set "infra/secrets/$1.enc.env" "[\"$2\"]" "\"$v\""; unset v; }
 ```
 
-The `FILL_ME`s (the four `COCKPIT_OWNER_*` values must be set before the first prod deploy):
+The `FILL_ME`s (the `COCKPIT_OWNER_*` values must be set before the first staging and prod deploys):
 
 ```bash
 setsecret edge    GHCR_PULL_TOKEN                # 5a
@@ -683,6 +683,11 @@ setsecret prod    TURNSTILE_SECRET_KEY           # Turnstile, app widget
 setsecret staging BACKUP_S3_ACCESS_KEY_ID        # R2 token biddaloy-staging-ro
 setsecret staging BACKUP_S3_SECRET_ACCESS_KEY    # R2 token biddaloy-staging-ro
 setsecret demo    TURNSTILE_SECRET_KEY           # Turnstile, demo widget
+setsecret staging COCKPIT_OWNER_1_EMAIL          # staging owners: same four keys as prod,
+setsecret staging COCKPIT_OWNER_1_PHONE          # different people or numbers are fine
+setsecret staging COCKPIT_OWNER_2_EMAIL
+setsecret staging COCKPIT_OWNER_2_PHONE
+setsecret staging SMOKE_COCKPIT_EMAIL            # one of the two staging owner emails
 setsecret prod    COCKPIT_OWNER_1_EMAIL          # owner 1 (12b)
 setsecret prod    COCKPIT_OWNER_1_PHONE          # E.164, e.g. +8801XXXXXXXXX
 setsecret prod    COCKPIT_OWNER_2_EMAIL          # must differ from owner 1
@@ -821,11 +826,12 @@ export BIDDALOY_HOST=<VPS_IP>
 SHA=<the sha from Part 10>
 scripts/deploy.sh edge "$SHA"                            # nginx, tunnel, landing
 scripts/deploy.sh ops  "$SHA"                            # Kuma, Beszel, Dozzle
-scripts/deploy.sh prod "$SHA" --hotfix "first deploy"    # no staging run exists yet
+scripts/deploy.sh staging "$SHA"                        # must pass before prod
+scripts/deploy.sh prod "$SHA"                            # normal staging gate, no --hotfix
 ```
 
-Do **not** use `all` for the very first deploy. `all` deploys staging before prod, and on day one
-prod goes first.
+Run the stacks one at a time on the first deploy (not `all`), so you can read each result.
+Staging goes before prod, so prod passes its normal staging gate.
 
 Each deploy ends with `PLAY RECAP ... failed=0` and writes a line to
 `/opt/biddaloy/<stack>/deploys.log`:
@@ -878,7 +884,8 @@ Nobody can log in yet.
 ### 12a. The platform school
 
 The **platform school** is the row that stands for Biddaloy itself (`schools.is_platform = true`,
-slug `biddaloy-platform`). Registration codes and platform alerts are sent under it. It gives
+slug `biddaloy-platform`). Registration codes are sent under it. Platform alerts do not use it: they go through the platform
+messaging configuration, with no school. It gives
 nobody any power.
 
 You do not create it by hand. The app creates it at boot, together with the owners, **only when
