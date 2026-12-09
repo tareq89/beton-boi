@@ -40,6 +40,7 @@ import {
 } from './dialog';
 import { Input } from './input';
 import { OtpInput } from './otp-input';
+import { PasswordInput } from './password-input';
 import { RadioGroup, RadioGroupItem } from './radio';
 
 export type ApprovalMethod = 'otp' | 'password';
@@ -276,9 +277,8 @@ export function AdminVerificationModal({
                   <label htmlFor="admin-verification-password" className="text-sm font-medium">
                     {t('passwordLabel')}
                   </label>
-                  <Input
+                  <PasswordInput
                     id="admin-verification-password"
-                    type="password"
                     autoComplete="off"
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}

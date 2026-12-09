@@ -157,7 +157,7 @@ describe('checkbox and radio hit areas (design contract §6)', () => {
 /**
  * The one control that must NOT simply take `--control-h`.
  *
- * `sign-in-form.tsx`'s show/hide password toggle is absolutely positioned
+ * `password-input.tsx`'s eye toggle is absolutely positioned
  * INSIDE the password field. Under compact it was a 28px `size="sm"` button
  * in a 32px input — 2px of clearance per side. Once both sides read the same
  * variable they became 44px in a 44px field, and the ghost variant's hover
@@ -176,17 +176,17 @@ describe('checkbox and radio hit areas (design contract §6)', () => {
  * resolve to the same number. This is the only live instance today.
  */
 describe('inset controls (design contract §6)', () => {
-  const signInForm = () => readComponent('sign-in-form.tsx');
+  const passwordInput = () => readComponent('password-input.tsx');
 
   it('derives the password toggle height from the field rather than matching it', () => {
-    expect(signInForm()).toContain('h-[calc(var(--control-h,2rem)-0.25rem)]');
+    expect(passwordInput()).toContain('h-[calc(var(--control-h,2rem)-0.25rem)]');
     // Sharing the field's own height is the regression: a full-height ghost
     // button paints over the borders it is supposed to sit inside.
-    expect(signInForm()).not.toContain('h-[var(--control-h,2rem)]');
+    expect(passwordInput()).not.toContain('h-[var(--control-h,2rem)]');
   });
 
   it('gives the inset back as hit area so the target is still 44px', () => {
-    const source = signInForm();
+    const source = passwordInput();
 
     // `inset-x-0` matters: an `inset-y`-only absolutely positioned ::after
     // is zero-wide and receives no clicks at all, so the extension would be

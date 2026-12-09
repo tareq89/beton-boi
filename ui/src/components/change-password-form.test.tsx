@@ -139,18 +139,19 @@ describe('ChangePasswordForm', () => {
     expect(await screen.findByText('That password is not correct')).toBeTruthy();
   });
 
-  it('toggles all three password fields between masked and visible together', async () => {
+  it('gives each password field its own show/hide toggle', async () => {
     const user = userEvent.setup();
     renderWithProviders(<ChangePasswordForm onSubmit={vi.fn()} />, { locale: 'en' });
 
     const current = await screen.findByLabelText('Current password');
     expect(current.getAttribute('type')).toBe('password');
 
-    await user.click(screen.getByRole('checkbox', { name: 'Show passwords' }));
+    const toggles = screen.getAllByRole('button', { name: 'Show password' });
+    expect(toggles).toHaveLength(3);
+    await user.click(toggles[0]!);
 
     expect(current.getAttribute('type')).toBe('text');
-    expect(screen.getByLabelText('New password').getAttribute('type')).toBe('text');
-    expect(screen.getByLabelText('Confirm new password').getAttribute('type')).toBe('text');
+    expect(screen.getByLabelText('New password').getAttribute('type')).toBe('password');
   });
 
   it('disables the form while submitting', async () => {

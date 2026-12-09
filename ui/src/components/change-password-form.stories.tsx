@@ -20,7 +20,7 @@ export const Default: Story = {};
 export const PasswordsVisible: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('checkbox', { name: 'Show passwords' }));
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Show password' })[0]!);
   },
 };
 

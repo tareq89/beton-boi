@@ -509,5 +509,9 @@
     "turnOn": "Turn on",
     "askAdmin": "Ask your admin",
     "askSchool": "Ask your school"
+  },
+  "passwordToggle": {
+    "show": "Show password",
+    "hide": "Hide password"
   }
 }

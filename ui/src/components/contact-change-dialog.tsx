@@ -30,6 +30,7 @@ import {
 } from './dialog';
 import { Input } from './input';
 import { OtpInput } from './otp-input';
+import { PasswordInput } from './password-input';
 import { PhoneInput } from './phone-input';
 
 export type ContactChangeField = 'email' | 'phone';
@@ -142,9 +143,8 @@ export function ContactChangeDialog({
               <label htmlFor="contact-change-password" className="text-sm font-medium">
                 {t('account.contact.currentPasswordLabel')}
               </label>
-              <Input
+              <PasswordInput
                 id="contact-change-password"
-                type="password"
                 value={currentPassword}
                 onChange={(event) => setCurrentPassword(event.target.value)}
                 required

@@ -1,4 +1,4 @@
-import { Button, Input } from '@biddaloy/ui/components';
+import { Button, Input, PasswordInput } from '@biddaloy/ui/components';
 import { useRegionConfig, useTranslation } from '@biddaloy/ui/i18n';
 import { detectLoginIdentifier } from '@biddaloy/ui/utils';
 import * as React from 'react';
@@ -72,9 +72,8 @@ export function PasswordStep({
         <label htmlFor="cockpit-password" className="text-sm font-medium">
           {t('signIn.passwordLabel')}
         </label>
-        <Input
+        <PasswordInput
           id="cockpit-password"
-          type="password"
           autoComplete="current-password"
           value={password}
           aria-invalid={local.password || error ? true : undefined}

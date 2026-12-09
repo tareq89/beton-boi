@@ -95,7 +95,7 @@ The phone number or email the school used to add you is your **account**. The sa
 ![Sign in page: 1 language, 2 the two tabs, 3 email or phone number, 4 password, 5 Sign in, 6 Forgot password?](img/sign-in-01-form.png)
 
 2. In the **Email or phone number** box, type your phone number (for example `01712345678`) or your email.
-3. In the **Password** box, type your password. To check what you typed, tap **Show password** next to the box.
+3. In the **Password** box, type your password. To check what you typed, tap the eye button inside the box.
 4. Tap **Sign in**.
 
    → The app's first page opens: the **Dashboard** for teachers and staff, the portal for parents and students. If you are in more than one school, the **Choose a school** page comes first ([If you are in more than one school](#task-school)).

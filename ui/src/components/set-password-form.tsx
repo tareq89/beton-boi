@@ -1,7 +1,7 @@
 /**
  * 12.2's activation form: set a password once, twice (confirm), submit.
- * Cloned from `sign-in-form.tsx`'s password field (the show/hide toggle,
- * the 44 px hit area, the banner markup) rather than extended — the two
+ * Cloned from `sign-in-form.tsx`'s password field (the banner
+ * markup) rather than extended — the two
  * forms serve genuinely different moments (signing in vs. setting a
  * password for the first time) and sharing one component would couple
  * them for no reason. `client-admin/src/routes/activate.tsx` owns the
@@ -20,8 +20,8 @@ import { cn } from '../primitives/lib/utils';
 import { useInsideAuthLayout } from './auth-layout';
 import { Button } from './button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './form-field';
-import { Input } from './input';
 import { FormPasswordChecklist, RuleIcon } from './password-checklist';
+import { PasswordInput } from './password-input';
 import type { SignInFormError } from './sign-in-form';
 
 export interface SetPasswordFormProps {
@@ -88,9 +88,7 @@ function ClockIcon() {
   );
 }
 
-/** One password field with the show/hide toggle cloned from
- * `sign-in-form.tsx:206-240` — pulled into its own component here because
- * this form needs two of them (password + confirm) rather than one. */
+/** One password field; this form needs two (password + confirm). */
 function PasswordField({
   id,
   label,
@@ -111,9 +109,6 @@ function PasswordField({
   failed?: PasswordRuleId[] | undefined;
   tooLong?: boolean | undefined;
 }) {
-  const { t } = useTranslation('auth');
-  const [visible, setVisible] = React.useState(false);
-
   return (
     <FormField
       control={control}
@@ -121,32 +116,9 @@ function PasswordField({
       render={({ field }) => (
         <FormItem>
           <FormLabel htmlFor={id}>{label}</FormLabel>
-          {/* See sign-in-form.tsx's own comment on why this wrapper stays
-              outside FormControl. */}
-          <div className="relative">
-            <FormControl>
-              <Input
-                {...field}
-                id={id}
-                type={visible ? 'text' : 'password'}
-                autoComplete="new-password"
-                disabled={loading}
-                className="pe-20"
-              />
-            </FormControl>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={loading}
-              aria-pressed={visible}
-              aria-controls={id}
-              className="absolute end-1 top-1/2 h-[calc(var(--control-h,2rem)-0.25rem)] -translate-y-1/2 after:absolute after:inset-x-0 after:-inset-y-[0.125rem]"
-              onClick={() => setVisible((current) => !current)}
-            >
-              {visible ? t('password.hide') : t('password.show')}
-            </Button>
-          </div>
+          <FormControl>
+            <PasswordInput {...field} id={id} autoComplete="new-password" disabled={loading} />
+          </FormControl>
           {audience && (
             <FormPasswordChecklist
               password={field.value}
