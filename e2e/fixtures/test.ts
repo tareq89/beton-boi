@@ -206,6 +206,12 @@ export const test = base.extend<
     },
     { auto: true },
   ],
+  // The built app's service worker claims the page at once, and a request it forwards never
+  // reaches context.route, so on CI (built app) the token injection above never ran. WebKit
+  // blocks it; the PWA specs that need it run under their own config.
+  serviceWorkers: async ({ browserName, serviceWorkers }, use) => {
+    await use(browserName === 'webkit' ? 'block' : serviceWorkers);
+  },
   // Every spec reads module visibility / the school's words, so each test holds the school-settings
   // lock shared; the journeys that change them hold it exclusively (settings-lock.ts).
   schoolSettingsMode: ['shared', { option: true }],
