@@ -123,18 +123,6 @@ describe('/classes/$classId', () => {
     let patchBody: Record<string, unknown> | undefined;
     server.use(
       classHandlers.vocabularyPopulated,
-      http.get('/api/v1/routines/shifts', () =>
-        HttpResponse.json({
-          data: [
-            { id: 'shift-m', name: 'Morning' },
-            { id: 'shift-d', name: 'Day' },
-          ],
-          total: 2,
-          page: 1,
-          limit: 100,
-          totalPages: 1,
-        }),
-      ),
       http.get('/api/v1/classes/:id', () => HttpResponse.json(klass)),
       http.get('/api/v1/classes/:classId/sections', () => HttpResponse.json([])),
       http.patch('/api/v1/classes/:id', async ({ request }) => {
@@ -158,7 +146,8 @@ describe('/classes/$classId', () => {
     await user.click(dialog.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody).toBeDefined());
-    expect(patchBody?.shift_id).toBe('shift-m');
+    // Unchanged selection is omitted: a legacy class (name, no id) must not be cleared.
+    expect(patchBody).not.toHaveProperty('shift_id');
     expect(patchBody?.version).toBe('Bangla');
   });
 

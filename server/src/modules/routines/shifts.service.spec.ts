@@ -69,6 +69,19 @@ describe('ShiftsService [21.3.1]', () => {
     );
   });
 
+  it("a rename rewrites the copied name on the shift's classes, same tenant", async () => {
+    ctx.repo.findOne = vi.fn(async () => ({
+      id: 'shift-1',
+      tenant_id: TENANT_ID,
+      name: 'Morning',
+    }));
+    await ctx.service.update('shift-1', { name: 'Day' } as any, TENANT_ID);
+    expect(ctx.repo.update).toHaveBeenCalledWith(
+      { shift_id: 'shift-1', tenant_id: TENANT_ID },
+      { shift: 'Day' },
+    );
+  });
+
   it('refuses a day window that shrinks past a period', async () => {
     ctx.repo.findOne = vi.fn(async () => ({
       id: 'shift-1',

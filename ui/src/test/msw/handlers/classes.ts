@@ -136,12 +136,16 @@ const teachersEmpty = http.get('/api/v1/classes/:classId/teachers', () => HttpRe
  * explicitly opt into a populated vocabulary should see the shift/
  * version/group selects or filter chips appear. */
 const vocabulary = http.get('/api/v1/classes/vocabulary', () =>
-  HttpResponse.json({ shifts: [], versions: [], groups: [] }),
+  HttpResponse.json({ shifts: [], shift_rows: [], versions: [], groups: [] }),
 );
 
 const vocabularyPopulated = http.get('/api/v1/classes/vocabulary', () =>
   HttpResponse.json({
     shifts: ['Morning', 'Day'],
+    shift_rows: [
+      { id: 'shift-m', name: 'Morning' },
+      { id: 'shift-d', name: 'Day' },
+    ],
     versions: ['Bangla', 'English'],
     groups: ['Science', 'Commerce'],
   }),

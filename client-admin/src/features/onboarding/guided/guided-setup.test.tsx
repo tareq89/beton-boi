@@ -148,6 +148,36 @@ describe('CurriculumStep', () => {
     expect(screen.queryByLabelText('Default shift for these classes')).toBeNull();
   });
 
+  it('a failed shift load shows an error with Retry, not an empty list', async () => {
+    server.use(
+      http.get('/api/v1/routines/shifts', () => HttpResponse.json({}, { status: 403 })),
+      http.get('/api/v1/presets/status', () => HttpResponse.json({ state: 'AVAILABLE' })),
+      http.get('/api/v1/presets', () => HttpResponse.json([NCTB])),
+    );
+    renderAt(2);
+    expect(await screen.findByText(/Could not load the shifts/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Retry' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Save shifts' })).toBeNull();
+  });
+
+  it('a custom row stays while its name matches an existing shift, and cannot be saved', async () => {
+    const created = vi.fn();
+    mockShifts([shift('sh-1', 'Day')], created);
+    server.use(
+      http.get('/api/v1/presets/status', () => HttpResponse.json({ state: 'AVAILABLE' })),
+      http.get('/api/v1/presets', () => HttpResponse.json([NCTB])),
+    );
+    renderAt(2);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add another shift' }));
+    const input = screen.getByRole('textbox', { name: 'Shift name' });
+    await userEvent.type(input, 'Day');
+    expect(screen.getByRole('textbox', { name: 'Shift name' })).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Save shifts' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(created).not.toHaveBeenCalled();
+  });
+
   it('with no shift, Choose and Skip are off until one is saved; existing shifts are never recreated', async () => {
     const created = vi.fn();
     mockShifts([], created);
@@ -157,14 +187,14 @@ describe('CurriculumStep', () => {
     );
     renderAt(2);
     expect(await screen.findByText('Add at least one shift to continue.')).toBeTruthy();
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Skip this step' }).disabled,
-    ).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Skip this step' }).disabled).toBe(
+      true,
+    );
     // Preset flow: its first Next stays off while no shift exists.
     await userEvent.click((await screen.findAllByRole('button', { name: 'Choose' }))[0]!);
-    expect(
-      (screen.getAllByRole('button', { name: 'Next' })[0] as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect((screen.getAllByRole('button', { name: 'Next' })[0] as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     // Tick Morning (08:00-13:00 default) and save.
     await userEvent.click(screen.getByRole('checkbox', { name: 'Morning' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
