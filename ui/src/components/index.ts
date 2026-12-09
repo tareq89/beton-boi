@@ -20,6 +20,7 @@ export {
   type ResolvedHelp,
 } from './help-hint';
 export { Input, type InputProps } from './input';
+export { PasswordInput, type PasswordInputProps } from './password-input';
 export { Textarea, type TextareaProps } from './textarea';
 export {
   Table,

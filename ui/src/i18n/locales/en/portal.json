@@ -416,8 +416,6 @@
       "save": "Change password",
       "saving": "Changing…",
       "saved": "Password changed",
-      "show": "Show passwords",
-      "hide": "Hide passwords",
       "consequenceNotice": "Changing your password will sign you out of every other device. This device stays signed in.",
       "fields": {
         "current": "Current password",

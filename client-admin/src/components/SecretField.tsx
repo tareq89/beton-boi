@@ -1,4 +1,4 @@
-import { Button } from '@biddaloy/ui/components';
+import { Button, PasswordInput } from '@biddaloy/ui/components';
 import type { MaskedSecret } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { KeyRoundIcon } from 'lucide-react';
@@ -93,14 +93,9 @@ export function SecretField({
       </label>
       {isEditing ? (
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
-          <input
+          <PasswordInput
             id={id}
-            type="password"
             autoComplete="new-password"
-            // [8.14.14]: focus ring aligned to the shared two-tone offset
-            // treatment used across @biddaloy/ui, replacing the old
-            // brand-on-brand `border-ring`/`ring-3`/`ring-ring/50` combo.
-            className="h-11 w-full min-w-0 rounded-md border border-border-functional bg-surface px-3 text-body-lg text-text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background md:h-8 md:flex-1 md:text-body"
             aria-describedby={describedBy}
             value={value ?? ''}
             onChange={handleChange}

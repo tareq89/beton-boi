@@ -26,10 +26,9 @@ import { cn } from '../primitives/lib/utils';
 
 import { Button } from './button';
 import { Card } from './card';
-import { Checkbox } from './checkbox';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from './form-field';
-import { Input } from './input';
 import { FormPasswordChecklist, RuleIcon } from './password-checklist';
+import { PasswordInput } from './password-input';
 
 export interface ChangePasswordFormValues {
   current_password: string;
@@ -67,7 +66,6 @@ export function ChangePasswordForm({
 }: ChangePasswordFormProps) {
   const { t } = useTranslation('portal');
   const { t: tAuth } = useTranslation('auth');
-  const [showPasswords, setShowPasswords] = React.useState(false);
 
   const schema = React.useMemo(
     () =>
@@ -120,7 +118,6 @@ export function ChangePasswordForm({
     onSubmit({ current_password: values.current_password, new_password: values.new_password });
   }
 
-  const passwordType = showPasswords ? 'text' : 'password';
   const [newPassword, confirmPassword] = form.watch(['new_password', 'confirm_password']);
   const matches = newPassword === confirmPassword;
 
@@ -145,10 +142,10 @@ export function ChangePasswordForm({
                     {t('account.password.fields.current')}
                   </FormLabel>
                   <FormControl>
-                    <Input
+                    <PasswordInput
                       {...field}
                       id="account-change-current-password"
-                      type={passwordType}
+                      toggleName={t('account.password.fields.current')}
                       autoComplete="current-password"
                       disabled={submitting}
                     />
@@ -167,10 +164,10 @@ export function ChangePasswordForm({
                     {t('account.password.fields.new')}
                   </FormLabel>
                   <FormControl>
-                    <Input
+                    <PasswordInput
                       {...field}
                       id="account-change-new-password"
-                      type={passwordType}
+                      toggleName={t('account.password.fields.new')}
                       autoComplete="new-password"
                       disabled={submitting}
                     />
@@ -195,10 +192,10 @@ export function ChangePasswordForm({
                     {t('account.password.fields.confirm')}
                   </FormLabel>
                   <FormControl>
-                    <Input
+                    <PasswordInput
                       {...field}
                       id="account-change-confirm-password"
-                      type={passwordType}
+                      toggleName={t('account.password.fields.confirm')}
                       autoComplete="new-password"
                       disabled={submitting}
                     />
@@ -228,18 +225,6 @@ export function ChangePasswordForm({
                 </FormItem>
               )}
             />
-
-            <div className="flex min-h-11 items-center gap-3 md:col-span-2">
-              <Checkbox
-                id="account-change-show-passwords"
-                checked={showPasswords}
-                onCheckedChange={(checked) => setShowPasswords(checked === true)}
-                disabled={submitting}
-              />
-              <label htmlFor="account-change-show-passwords" className="text-text-primary">
-                {showPasswords ? t('account.password.hide') : t('account.password.show')}
-              </label>
-            </div>
 
             {/* [8.14.4] plan's "persistent, non-dismissible consequence
               notice" — every other device is signed out the moment this

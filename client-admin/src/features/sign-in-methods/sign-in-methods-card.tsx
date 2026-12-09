@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  Input,
   Label,
   SetPasswordForm,
   StatusBadge,
@@ -17,6 +16,7 @@ import {
   passwordTooLong,
   type ChangePasswordFormServerError,
   type SignInFormError,
+  PasswordInput,
 } from '@biddaloy/ui/components';
 import {
   changePassword,
@@ -252,9 +252,8 @@ export function SignInMethodsCard({ roles }: SignInMethodsCardProps) {
             </DialogHeader>
             <form onSubmit={handleConnectSubmit} className="flex flex-col gap-3">
               <Label htmlFor="connect-current-password">{t('connectPassword.label')}</Label>
-              <Input
+              <PasswordInput
                 id="connect-current-password"
-                type="password"
                 autoComplete="current-password"
                 required
                 // eslint-disable-next-line jsx-a11y/no-autofocus -- the dialog just opened for this one field

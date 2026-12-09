@@ -107,7 +107,7 @@
   - [আবেদনপত্র](applications/applications.md)
 - [প্রশাসন](administration/settings.md)
   - [স্কুলের সেটিংস ঠিক করা](administration/settings.md)
-  - [বিডডালয় সহায়তা প্রবেশ](administration/support-access.md)
+  - [স্কুল ম্যানেজার সহায়তা প্রবেশ](administration/support-access.md)
   - [মডিউল ও শব্দ](administration/modules-and-words.md)
   - [SMS প্যাকেজ কেনা](administration/sms-packages.md)
   - [কুপন ব্যবহার করা](administration/seat-coupon.md)

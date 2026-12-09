@@ -642,8 +642,8 @@ bash scripts/bootstrap-secrets.sh
 ```text
 wrote infra/secrets/edge.enc.env (16 keys, FILL_ME: 1)
 wrote infra/secrets/ops.enc.env (2 keys, FILL_ME: 0)
-wrote infra/secrets/prod.enc.env (35 keys, FILL_ME: 3)
-wrote infra/secrets/staging.enc.env (36 keys, FILL_ME: 2)
+wrote infra/secrets/prod.enc.env (35 keys, FILL_ME: 7)
+wrote infra/secrets/staging.enc.env (36 keys, FILL_ME: 7)
 wrote infra/secrets/demo.enc.env (23 keys, FILL_ME: 1)
 ```
 
@@ -660,7 +660,7 @@ What [scripts/bootstrap-secrets.sh](../../scripts/bootstrap-secrets.sh) does for
 - Sets the smoke-test logins: `smoke-admin@`, `smoke-teacher@`, `smoke-super@<DOMAIN>`, with random
   passwords, and a **placeholder** school slug `smoke-test-school`. You create the accounts in
   Part 12 and replace the slug with the real one there.
-- Writes `FILL_ME` for the seven values only you have.
+- Writes `FILL_ME` for the sixteen values only you have.
 - **Leaves empty keys out.** sops keeps an empty value in plain text, which the repo's secrets guard
   refuses. Add a key later with `sops set` (next step).
 
@@ -673,7 +673,7 @@ Paste this helper once per terminal. It asks for the value without showing it:
 setsecret() { printf "%s → %s: " "$1" "$2"; read -rs v; echo; sops set "infra/secrets/$1.enc.env" "[\"$2\"]" "\"$v\""; unset v; }
 ```
 
-The seven `FILL_ME`s:
+The `FILL_ME`s (the `COCKPIT_OWNER_*` values must be set before the first staging and prod deploys):
 
 ```bash
 setsecret edge    GHCR_PULL_TOKEN                # 5a
@@ -683,6 +683,15 @@ setsecret prod    TURNSTILE_SECRET_KEY           # Turnstile, app widget
 setsecret staging BACKUP_S3_ACCESS_KEY_ID        # R2 token biddaloy-staging-ro
 setsecret staging BACKUP_S3_SECRET_ACCESS_KEY    # R2 token biddaloy-staging-ro
 setsecret demo    TURNSTILE_SECRET_KEY           # Turnstile, demo widget
+setsecret staging COCKPIT_OWNER_1_EMAIL          # staging owners: same four keys as prod,
+setsecret staging COCKPIT_OWNER_1_PHONE          # different people or numbers are fine
+setsecret staging COCKPIT_OWNER_2_EMAIL
+setsecret staging COCKPIT_OWNER_2_PHONE
+setsecret staging SMOKE_COCKPIT_EMAIL            # one of the two staging owner emails
+setsecret prod    COCKPIT_OWNER_1_EMAIL          # owner 1 (12b)
+setsecret prod    COCKPIT_OWNER_1_PHONE          # E.164, e.g. +8801XXXXXXXXX
+setsecret prod    COCKPIT_OWNER_2_EMAIL          # must differ from owner 1
+setsecret prod    COCKPIT_OWNER_2_PHONE          # must differ from owner 1
 ```
 
 ⚠️ prod gets the **read & write** R2 token, staging the **read-only** one. Swapped, staging could
@@ -723,13 +732,13 @@ sops -d --extract '["DOZZLE_OWNER_PASSWORD"]' infra/secrets/ops.enc.env
 
 **Every key, and which file it is in:**
 
-| File      | Keys you fill                                         | Keys the script makes                                                                                                        | Keys added later                                                                    |
-| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `edge`    | `GHCR_PULL_TOKEN`, `TELEGRAM_*`                       | domains, tunnel id + credentials, Access team + AUD tags, `GHCR_PULL_USER`, `EDGE_MODE`, `OPS_UPSTREAM_HOST`                 | `BESZEL_KEY`, `LOG_ARCHIVE_PUSH_URL` (Part 14)                                      |
-| `ops`     | —                                                     | `DOZZLE_USERS_YML`, `DOZZLE_OWNER_PASSWORD`                                                                                  | `BESZEL_KEY` (Part 14)                                                              |
-| `prod`    | R2 rw keys, Turnstile secret, Sentry DSNs, SMS, OAuth | URLs, DB, S3, JWT, encryption key, health token, backup public key + rclone crypt, Turnstile site key, smoke logins          | `PLATFORM_TENANT_ID` (Part 12), `BACKUP_PUSH_URL`, `LOG_ARCHIVE_PUSH_URL` (Part 14) |
-| `staging` | R2 read-only keys, Sentry DSNs                        | URLs, DB, S3, JWT, encryption key, health token, staging password + hash, backup key pair, test Turnstile keys, smoke logins | `PLATFORM_TENANT_ID` (Part 12), `RESTORE_DRILL_PUSH_URL` (Part 14)                  |
-| `demo`    | Turnstile secret, Sentry DSNs                         | URLs, DB, S3, JWT, encryption key, health token, demo password, `DEMO_SKIP_SWEEP`                                            | `DEMO_RESET_PUSH_URL` (Part 14)                                                     |
+| File      | Keys you fill                                         | Keys the script makes                                                                                                        | Keys added later                                    |
+| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `edge`    | `GHCR_PULL_TOKEN`, `TELEGRAM_*`                       | domains, tunnel id + credentials, Access team + AUD tags, `GHCR_PULL_USER`, `EDGE_MODE`, `OPS_UPSTREAM_HOST`                 | `BESZEL_KEY`, `LOG_ARCHIVE_PUSH_URL` (Part 14)      |
+| `ops`     | —                                                     | `DOZZLE_USERS_YML`, `DOZZLE_OWNER_PASSWORD`                                                                                  | `BESZEL_KEY` (Part 14)                              |
+| `prod`    | R2 rw keys, Turnstile secret, Sentry DSNs, SMS, OAuth | URLs, DB, S3, JWT, encryption key, health token, backup public key + rclone crypt, Turnstile site key, smoke logins          | `BACKUP_PUSH_URL`, `LOG_ARCHIVE_PUSH_URL` (Part 14) |
+| `staging` | R2 read-only keys, Sentry DSNs                        | URLs, DB, S3, JWT, encryption key, health token, staging password + hash, backup key pair, test Turnstile keys, smoke logins | `RESTORE_DRILL_PUSH_URL` (Part 14)                  |
+| `demo`    | Turnstile secret, Sentry DSNs                         | URLs, DB, S3, JWT, encryption key, health token, demo password, `DEMO_SKIP_SWEEP`                                            | `DEMO_RESET_PUSH_URL` (Part 14)                     |
 
 > **What went wrong for us.**
 >
@@ -817,11 +826,12 @@ export BIDDALOY_HOST=<VPS_IP>
 SHA=<the sha from Part 10>
 scripts/deploy.sh edge "$SHA"                            # nginx, tunnel, landing
 scripts/deploy.sh ops  "$SHA"                            # Kuma, Beszel, Dozzle
-scripts/deploy.sh prod "$SHA" --hotfix "first deploy"    # no staging run exists yet
+scripts/deploy.sh staging "$SHA"                        # must pass before prod
+scripts/deploy.sh prod "$SHA"                            # normal staging gate, no --hotfix
 ```
 
-Do **not** use `all` for the very first deploy. `all` deploys staging before prod, and staging needs
-the platform school id that only exists once prod is up (Part 12).
+Run the stacks one at a time on the first deploy (not `all`), so you can read each result.
+Staging goes before prod, so prod passes its normal staging gate.
 
 Each deploy ends with `PLAY RECAP ... failed=0` and writes a line to
 `/opt/biddaloy/<stack>/deploys.log`:
@@ -867,32 +877,22 @@ curl -s -o /dev/null -w '%{http_code}\n' https://app.<DOMAIN>/api/health    # 20
 
 ## Part 12. First accounts
 
-A fresh prod database has one school, `default-school`, made by the first migration. That is the
-**platform school**: its super admins can manage every school. Nobody can log in yet.
+A fresh prod database starts with one school, `default-school`, made by the first migration. It is an
+ordinary, empty school. The first boot adds the platform school (12a), so two schools exist after it.
+Nobody can log in yet.
 
-### 12a. The platform school id
+### 12a. The platform school
 
-```bash
-# laptop
-ssh deploy@<VPS_IP>
-# VPS
-dcp() { docker compose -p "$1" --project-directory "/opt/biddaloy/$1" -f /opt/biddaloy/repo/deploy/compose.stack.yml "${@:2}"; }
-dcp prod exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT id, slug FROM schools"'
-# 1b71ca19-b3d4-4f28-a09e-2b8c2b0a524d|default-school
-```
+The **platform school** is the row that stands for Biddaloy itself (`schools.is_platform = true`,
+slug `biddaloy-platform`). Registration codes are sent under it. Platform alerts do not use it: they go through the platform
+messaging configuration, with no school. It gives
+nobody any power.
 
-Put that id into **prod and staging**:
+You do not create it by hand. The app creates it at boot, together with the owners, **only when
+the `COCKPIT_OWNER_*` secrets are set** (12b). Prod refuses to start without them, so set them
+(Part 9c) **before the first prod deploy**.
 
-```bash
-# laptop, repo root, on a new branch
-git checkout main && git pull && git checkout -b chore/platform-tenant
-sops set infra/secrets/prod.enc.env    '["PLATFORM_TENANT_ID"]' '"<the id>"'
-sops set infra/secrets/staging.enc.env '["PLATFORM_TENANT_ID"]' '"<the id>"'
-git add infra/secrets/*.enc.env && git commit -m "chore(secrets): platform school id" && git push -u origin HEAD && gh pr create --fill
-```
-
-Merge, wait for images (Part 10), then deploy everything with the new SHA. Prod's staging gate is
-now open because staging deploys first:
+Deploy everything. Prod's staging gate is open because staging deploys first:
 
 ```bash
 # laptop
@@ -900,6 +900,15 @@ scripts/deploy.sh edge    "$SHA"
 scripts/deploy.sh staging "$SHA"
 scripts/deploy.sh prod    "$SHA"
 scripts/deploy.sh demo    "$SHA"     # builds the demo school; takes a few minutes
+```
+
+Check that the row exists:
+
+```bash
+# VPS
+dcp() { docker compose -p "$1" --project-directory "/opt/biddaloy/$1" -f /opt/biddaloy/repo/deploy/compose.stack.yml "${@:2}"; }
+dcp prod exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT slug FROM schools WHERE is_platform"'
+# biddaloy-platform
 ```
 
 ### 12b. Platform super admins
@@ -1222,28 +1231,28 @@ has every step):
 
 ## Part 20. Troubleshooting: everything we hit
 
-| You see                                                                | Why                                                                                           | Fix                                                                             |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| provision: `the host Ubuntu 24.04 or newer`                            | VPS on 22.04 (Python 3.10)                                                                    | reinstall Ubuntu 24.04; `ssh-keygen -R <VPS_IP>`; redo `DEPLOY_SSH_KNOWN_HOSTS` |
-| provision halfway: `root@...: Permission denied`                       | old role order switched root off, then reconnected as root                                    | run `ansible-playbook provision.yml` (as deploy); fixed in the repo             |
-| `biddaloy-deploy` missing on the VPS                                   | the repo was never cloned                                                                     | add the repo deploy key, re-run provision (it clones now)                       |
-| app build: `Tsconfig not found astro/tsconfigs/strict`                 | landing packages not installed in the Docker build                                            | fixed in the `Dockerfile`                                                       |
-| landing build: `landing token drift: --logo-ink ...`                   | new logo colours not on the landing-only list                                                 | fixed in `landing/scripts/check-tokens.mjs`                                     |
-| no images for a branch                                                 | the workflow built only `main`                                                                | `gh workflow run publish-image.yml --ref <branch>`                              |
-| `tracked but must stay local: infra/secrets/*.enc.env`                 | an empty `KEY=` line stays plain text                                                         | leave empty keys out; add later with `sops set`                                 |
-| prod config check: `SETTINGS_ENCRYPTION_KEY is required in production` | a filter dropped base64 values ending in `=`                                                  | set a new key; the bootstrap script is fixed                                    |
-| prod config check: `... is empty` for `SMOKE_*`                        | prod needs smoke logins even on the first deploy                                              | set them up front (the script does)                                             |
-| staging config check: `PLATFORM_TENANT_ID must be set`                 | staging needs prod's platform school id                                                       | Part 12a                                                                        |
-| prod app restarting, `Cannot find module 'express'`                    | a package missing from the production install                                                 | fixed; the build now checks every package                                       |
-| nobody can log in on fresh prod                                        | no user exists, and there was no command                                                      | set the `COCKPIT_OWNER_*` secrets (Part 12b)                                    |
-| `https://<DOMAIN>/` redirects to `http://`                             | landing nginx built absolute redirects behind the tunnel                                      | fixed (`absolute_redirect off`)                                                 |
-| `beszel-agent` keeps restarting                                        | `BESZEL_KEY` not set yet                                                                      | Part 13b + 14                                                                   |
-| demo: 502                                                              | demo not deployed yet                                                                         | `scripts/deploy.sh demo "$SHA"`                                                 |
-| prod deploy fails at smoke after users exist                           | the Smoke Test School or its accounts are missing or have other passwords                     | Part 12c, with the passwords from `prod.enc.env`                                |
-| staging smoke fails after loading a backup                             | `SMOKE_SCHOOL_SLUG` is the placeholder, not the real slug (registration adds a random suffix) | Part 12c step 4                                                                 |
-| GitHub Deploy refuses a SHA                                            | GitHub may deploy only commits on `main`                                                      | merge first, or deploy from the laptop                                          |
-| `FAILED at: lock`                                                      | another deploy or a nightly job is running                                                    | wait, then run again                                                            |
-| `y` / `y.pub` files in the repo folder                                 | `y` typed at ssh-keygen's file-name prompt                                                    | delete them; press Enter at that prompt                                         |
+| You see                                                                | Why                                                                                           | Fix                                                                                                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| provision: `the host Ubuntu 24.04 or newer`                            | VPS on 22.04 (Python 3.10)                                                                    | reinstall Ubuntu 24.04; `ssh-keygen -R <VPS_IP>`; redo `DEPLOY_SSH_KNOWN_HOSTS`                                          |
+| provision halfway: `root@...: Permission denied`                       | old role order switched root off, then reconnected as root                                    | run `ansible-playbook provision.yml` (as deploy); fixed in the repo                                                      |
+| `biddaloy-deploy` missing on the VPS                                   | the repo was never cloned                                                                     | add the repo deploy key, re-run provision (it clones now)                                                                |
+| app build: `Tsconfig not found astro/tsconfigs/strict`                 | landing packages not installed in the Docker build                                            | fixed in the `Dockerfile`                                                                                                |
+| landing build: `landing token drift: --logo-ink ...`                   | new logo colours not on the landing-only list                                                 | fixed in `landing/scripts/check-tokens.mjs`                                                                              |
+| no images for a branch                                                 | the workflow built only `main`                                                                | `gh workflow run publish-image.yml --ref <branch>`                                                                       |
+| `tracked but must stay local: infra/secrets/*.enc.env`                 | an empty `KEY=` line stays plain text                                                         | leave empty keys out; add later with `sops set`                                                                          |
+| prod config check: `SETTINGS_ENCRYPTION_KEY is required in production` | a filter dropped base64 values ending in `=`                                                  | set a new key; the bootstrap script is fixed                                                                             |
+| prod config check: `... is empty` for `SMOKE_*`                        | prod needs smoke logins even on the first deploy                                              | set them up front (the script does)                                                                                      |
+| registration answers `503` on a fresh stack                            | no platform school row, a bad Turnstile secret, or failed SMS delivery                        | check the `is_platform` school row and `COCKPIT_OWNER_*` secrets (12a); check `TURNSTILE_SECRET_KEY`; check SMS delivery |
+| prod app restarting, `Cannot find module 'express'`                    | a package missing from the production install                                                 | fixed; the build now checks every package                                                                                |
+| nobody can log in on fresh prod                                        | no user exists, and there was no command                                                      | set the `COCKPIT_OWNER_*` secrets (Part 12b)                                                                             |
+| `https://<DOMAIN>/` redirects to `http://`                             | landing nginx built absolute redirects behind the tunnel                                      | fixed (`absolute_redirect off`)                                                                                          |
+| `beszel-agent` keeps restarting                                        | `BESZEL_KEY` not set yet                                                                      | Part 13b + 14                                                                                                            |
+| demo: 502                                                              | demo not deployed yet                                                                         | `scripts/deploy.sh demo "$SHA"`                                                                                          |
+| prod deploy fails at smoke after users exist                           | the Smoke Test School or its accounts are missing or have other passwords                     | Part 12c, with the passwords from `prod.enc.env`                                                                         |
+| staging smoke fails after loading a backup                             | `SMOKE_SCHOOL_SLUG` is the placeholder, not the real slug (registration adds a random suffix) | Part 12c step 4                                                                                                          |
+| GitHub Deploy refuses a SHA                                            | GitHub may deploy only commits on `main`                                                      | merge first, or deploy from the laptop                                                                                   |
+| `FAILED at: lock`                                                      | another deploy or a nightly job is running                                                    | wait, then run again                                                                                                     |
+| `y` / `y.pub` files in the repo folder                                 | `y` typed at ssh-keygen's file-name prompt                                                    | delete them; press Enter at that prompt                                                                                  |
 
 ## Part 21. Where everything lives
 

@@ -58,7 +58,7 @@ The platform owner console is where the owners of the whole system work: schools
 
 ## Sign in <a href="#task-main" id="task-main"></a>
 
-1. Type your email or phone number in **Email or phone number**, and your password in **Password**. Press **Next**.
+1. Type your email or phone number in **Email or phone number**, and your password in **Password**. The eye button shows or hides the password. Press **Next**.
 
    → The card now asks for **Enter the code from your authenticator app**.
 

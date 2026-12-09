@@ -497,8 +497,11 @@ async function ensureAdmissionSeed(dataSource: DataSource, school: School) {
   closeDate.setFullYear(closeDate.getFullYear() + 1);
   const toDateOnly = (d: Date) => d.toISOString().slice(0, 10);
 
+  // Look up by title only: `section` above is unordered and can differ
+  // between runs, which used to create a second intake each time.
   let intake = await intakeRepository.findOne({
-    where: { tenant_id: school.id, class_section_id: section.id, title },
+    where: { tenant_id: school.id, title },
+    order: { created_at: 'ASC' },
   });
   if (!intake) {
     intake = intakeRepository.create({
@@ -533,12 +536,15 @@ async function ensureAdmissionSeed(dataSource: DataSource, school: School) {
   ];
 
   for (const [index, a] of applicants.entries()) {
+    const referenceNumber = `ADM-2026-${String(index + 1).padStart(6, '0')}`;
+    // Match on the unique key (tenant, reference_number), not intake+phone,
+    // so a re-run never collides with a row it made earlier.
     const existing = await applicantRepository.findOne({
-      where: { tenant_id: school.id, intake_id: intake.id, guardian_phone: a.phone },
+      where: { tenant_id: school.id, reference_number: referenceNumber },
+      withDeleted: true,
     });
     if (existing) continue;
 
-    const referenceNumber = `ADM-2026-${String(index + 1).padStart(6, '0')}`;
     await applicantRepository.save(
       applicantRepository.create({
         tenant_id: school.id,
