@@ -6,8 +6,8 @@ import type { components } from '../api/schema';
 import type { ClassSectionWithCount } from './classes';
 import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys } from './query-keys';
-import { studentKeys } from './students';
 import { shouldRetryQuery } from './retry';
+import { studentKeys } from './students';
 
 /**
  * [21.7.1] Shift / period-slot / room CRUD hooks — setup screens only.
