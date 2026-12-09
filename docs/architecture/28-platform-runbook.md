@@ -797,7 +797,6 @@ Every key of the five example files. "From" says which part gives you the value.
 | `PUBLIC_APP_URL`                     | `prod.enc.env`    | part 8               | same as `APP_BASE_URL`                                                                  |
 | `CORS_ORIGINS`                       | `prod.enc.env`    | part 8               | same origin as `APP_BASE_URL`                                                           |
 | `SUPPORT_CONTACT_URL`                | `prod.enc.env`    | part 8               | `https://wa.me/8801XXXXXXXXX`                                                           |
-| `PLATFORM_TENANT_ID`                 | `prod.enc.env`    | part 11              | id of the platform school (uuid); fill after part 11, then redeploy                     |
 | `POSTGRES_USER`                      | `prod.enc.env`    | part 8               | `biddaloy`                                                                              |
 | `POSTGRES_DB`                        | `prod.enc.env`    | part 8               | prod `biddaloy`; staging must be `biddaloy_staging`; demo must be `biddaloy_demo`       |
 | `POSTGRES_PASSWORD`                  | `prod.enc.env`    | part 8               | openssl rand -hex 32                                                                    |
@@ -876,7 +875,6 @@ Every key of the five example files. "From" says which part gives you the value.
 | `PUBLIC_APP_URL`                     | `staging.enc.env` | part 8               | same as `APP_BASE_URL`                                                                  |
 | `CORS_ORIGINS`                       | `staging.enc.env` | part 8               | same origin as `APP_BASE_URL`                                                           |
 | `SUPPORT_CONTACT_URL`                | `staging.enc.env` | part 8               | `https://wa.me/8801XXXXXXXXX`                                                           |
-| `PLATFORM_TENANT_ID`                 | `staging.enc.env` | part 11              | id of the platform school (uuid); fill after part 11, then redeploy                     |
 | `POSTGRES_USER`                      | `staging.enc.env` | part 8               | `biddaloy`                                                                              |
 | `POSTGRES_DB`                        | `staging.enc.env` | part 8               | prod `biddaloy`; staging must be `biddaloy_staging`; demo must be `biddaloy_demo`       |
 | `POSTGRES_PASSWORD`                  | `staging.enc.env` | part 8               | openssl rand -hex 32                                                                    |
@@ -1448,17 +1446,8 @@ dcp prod run --rm -T --no-deps app node server/dist/scripts/platform-cutover.js
   - Nothing here brings back a session; the user signs in again. No user and no school is ever deleted.
 - The dev and e2e seeds never run it. A fresh database has nothing to convert.
 
-`PLATFORM_TENANT_ID` in `prod.enc.env` and `staging.enc.env` is still used for the platform school, whose id you find with:
-
-```bash
-ssh deploy@203.0.113.10
-dcp() { docker compose -p "$1" --project-directory "/opt/biddaloy/$1" -f /opt/biddaloy/repo/deploy/compose.stack.yml "${@:2}"; }
-dcp prod exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT id, slug FROM schools"'
-# 6f1c2a9e-0b7d-4c1e-9a55-2f3d8e4b7c10|default-school
-```
-
-Put the id in `PLATFORM_TENANT_ID` of `prod.enc.env` **and** `staging.enc.env`, then commit,
-merge, and redeploy ([Part 12](#part-12-every-day-use)).
+The platform school (`schools.is_platform`, slug `biddaloy-platform`) needs no setup: the same
+boot that creates the owners creates it. Without it, registration answers `503`.
 
 ### 11b. The Smoke Test School (D20)
 

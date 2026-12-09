@@ -723,13 +723,13 @@ sops -d --extract '["DOZZLE_OWNER_PASSWORD"]' infra/secrets/ops.enc.env
 
 **Every key, and which file it is in:**
 
-| File      | Keys you fill                                         | Keys the script makes                                                                                                        | Keys added later                                                                    |
-| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `edge`    | `GHCR_PULL_TOKEN`, `TELEGRAM_*`                       | domains, tunnel id + credentials, Access team + AUD tags, `GHCR_PULL_USER`, `EDGE_MODE`, `OPS_UPSTREAM_HOST`                 | `BESZEL_KEY`, `LOG_ARCHIVE_PUSH_URL` (Part 14)                                      |
-| `ops`     | —                                                     | `DOZZLE_USERS_YML`, `DOZZLE_OWNER_PASSWORD`                                                                                  | `BESZEL_KEY` (Part 14)                                                              |
-| `prod`    | R2 rw keys, Turnstile secret, Sentry DSNs, SMS, OAuth | URLs, DB, S3, JWT, encryption key, health token, backup public key + rclone crypt, Turnstile site key, smoke logins          | `PLATFORM_TENANT_ID` (Part 12), `BACKUP_PUSH_URL`, `LOG_ARCHIVE_PUSH_URL` (Part 14) |
-| `staging` | R2 read-only keys, Sentry DSNs                        | URLs, DB, S3, JWT, encryption key, health token, staging password + hash, backup key pair, test Turnstile keys, smoke logins | `PLATFORM_TENANT_ID` (Part 12), `RESTORE_DRILL_PUSH_URL` (Part 14)                  |
-| `demo`    | Turnstile secret, Sentry DSNs                         | URLs, DB, S3, JWT, encryption key, health token, demo password, `DEMO_SKIP_SWEEP`                                            | `DEMO_RESET_PUSH_URL` (Part 14)                                                     |
+| File      | Keys you fill                                         | Keys the script makes                                                                                                        | Keys added later                                    |
+| --------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `edge`    | `GHCR_PULL_TOKEN`, `TELEGRAM_*`                       | domains, tunnel id + credentials, Access team + AUD tags, `GHCR_PULL_USER`, `EDGE_MODE`, `OPS_UPSTREAM_HOST`                 | `BESZEL_KEY`, `LOG_ARCHIVE_PUSH_URL` (Part 14)      |
+| `ops`     | —                                                     | `DOZZLE_USERS_YML`, `DOZZLE_OWNER_PASSWORD`                                                                                  | `BESZEL_KEY` (Part 14)                              |
+| `prod`    | R2 rw keys, Turnstile secret, Sentry DSNs, SMS, OAuth | URLs, DB, S3, JWT, encryption key, health token, backup public key + rclone crypt, Turnstile site key, smoke logins          | `BACKUP_PUSH_URL`, `LOG_ARCHIVE_PUSH_URL` (Part 14) |
+| `staging` | R2 read-only keys, Sentry DSNs                        | URLs, DB, S3, JWT, encryption key, health token, staging password + hash, backup key pair, test Turnstile keys, smoke logins | `RESTORE_DRILL_PUSH_URL` (Part 14)                  |
+| `demo`    | Turnstile secret, Sentry DSNs                         | URLs, DB, S3, JWT, encryption key, health token, demo password, `DEMO_SKIP_SWEEP`                                            | `DEMO_RESET_PUSH_URL` (Part 14)                     |
 
 > **What went wrong for us.**
 >
@@ -820,8 +820,8 @@ scripts/deploy.sh ops  "$SHA"                            # Kuma, Beszel, Dozzle
 scripts/deploy.sh prod "$SHA" --hotfix "first deploy"    # no staging run exists yet
 ```
 
-Do **not** use `all` for the very first deploy. `all` deploys staging before prod, and staging needs
-the platform school id that only exists once prod is up (Part 12).
+Do **not** use `all` for the very first deploy. `all` deploys staging before prod, and on day one
+prod goes first.
 
 Each deploy ends with `PLAY RECAP ... failed=0` and writes a line to
 `/opt/biddaloy/<stack>/deploys.log`:
@@ -867,32 +867,19 @@ curl -s -o /dev/null -w '%{http_code}\n' https://app.<DOMAIN>/api/health    # 20
 
 ## Part 12. First accounts
 
-A fresh prod database has one school, `default-school`, made by the first migration. That is the
-**platform school**: its super admins can manage every school. Nobody can log in yet.
+A fresh prod database has one school, `default-school`, made by the first migration. It is an
+ordinary, empty school. Nobody can log in yet.
 
-### 12a. The platform school id
+### 12a. The platform school
 
-```bash
-# laptop
-ssh deploy@<VPS_IP>
-# VPS
-dcp() { docker compose -p "$1" --project-directory "/opt/biddaloy/$1" -f /opt/biddaloy/repo/deploy/compose.stack.yml "${@:2}"; }
-dcp prod exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT id, slug FROM schools"'
-# 1b71ca19-b3d4-4f28-a09e-2b8c2b0a524d|default-school
-```
+The **platform school** is the row that stands for Biddaloy itself (`schools.is_platform = true`,
+slug `biddaloy-platform`). Registration codes and platform alerts are sent under it. It gives
+nobody any power.
 
-Put that id into **prod and staging**:
+You do not create it by hand. The app creates it at boot, together with the owners, **only when
+the `COCKPIT_OWNER_*` secrets are set** (12b). Without it, registration answers `503`.
 
-```bash
-# laptop, repo root, on a new branch
-git checkout main && git pull && git checkout -b chore/platform-tenant
-sops set infra/secrets/prod.enc.env    '["PLATFORM_TENANT_ID"]' '"<the id>"'
-sops set infra/secrets/staging.enc.env '["PLATFORM_TENANT_ID"]' '"<the id>"'
-git add infra/secrets/*.enc.env && git commit -m "chore(secrets): platform school id" && git push -u origin HEAD && gh pr create --fill
-```
-
-Merge, wait for images (Part 10), then deploy everything with the new SHA. Prod's staging gate is
-now open because staging deploys first:
+Deploy everything. Prod's staging gate is open because staging deploys first:
 
 ```bash
 # laptop
@@ -900,6 +887,15 @@ scripts/deploy.sh edge    "$SHA"
 scripts/deploy.sh staging "$SHA"
 scripts/deploy.sh prod    "$SHA"
 scripts/deploy.sh demo    "$SHA"     # builds the demo school; takes a few minutes
+```
+
+Check that the row exists:
+
+```bash
+# VPS
+dcp() { docker compose -p "$1" --project-directory "/opt/biddaloy/$1" -f /opt/biddaloy/repo/deploy/compose.stack.yml "${@:2}"; }
+dcp prod exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -c "SELECT slug FROM schools WHERE is_platform"'
+# biddaloy-platform
 ```
 
 ### 12b. Platform super admins
@@ -1233,7 +1229,7 @@ has every step):
 | `tracked but must stay local: infra/secrets/*.enc.env`                 | an empty `KEY=` line stays plain text                                                         | leave empty keys out; add later with `sops set`                                 |
 | prod config check: `SETTINGS_ENCRYPTION_KEY is required in production` | a filter dropped base64 values ending in `=`                                                  | set a new key; the bootstrap script is fixed                                    |
 | prod config check: `... is empty` for `SMOKE_*`                        | prod needs smoke logins even on the first deploy                                              | set them up front (the script does)                                             |
-| staging config check: `PLATFORM_TENANT_ID must be set`                 | staging needs prod's platform school id                                                       | Part 12a                                                                        |
+| registration answers `503` on a fresh stack                            | no platform school yet (or a bad Turnstile secret)                                            | set the `COCKPIT_OWNER_*` secrets, redeploy (Part 12a)                          |
 | prod app restarting, `Cannot find module 'express'`                    | a package missing from the production install                                                 | fixed; the build now checks every package                                       |
 | nobody can log in on fresh prod                                        | no user exists, and there was no command                                                      | set the `COCKPIT_OWNER_*` secrets (Part 12b)                                    |
 | `https://<DOMAIN>/` redirects to `http://`                             | landing nginx built absolute redirects behind the tunnel                                      | fixed (`absolute_redirect off`)                                                 |
