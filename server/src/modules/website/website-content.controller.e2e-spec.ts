@@ -13,6 +13,7 @@ import { AllExceptionsFilter } from '../../common/filters/http-exception.filter'
 import { configureApiVersioning } from '@test/helpers/e2e-app.helper';
 import { buildValidationPipeOptions } from '../../validation-pipe';
 import { STRICT_RATE_LIMIT } from '../../rate-limit';
+import { PublicEnquiryController } from './site-enquiries.controller';
 import {
   SEED_TENANT_ID,
   SEED_ADMIN_EMAIL,
@@ -273,7 +274,7 @@ describe('Website content API E2E (posts, enquiries, teachers)', () => {
     it('is wired to the STRICT_RATE_LIMIT tier (5/min per IP)', () => {
       expect(STRICT_RATE_LIMIT).toEqual({ limit: 5, ttl: 60_000 });
       const handler = Object.getOwnPropertyDescriptor(
-        require('./site-enquiries.controller').PublicEnquiryController.prototype,
+        PublicEnquiryController.prototype,
         'create',
       )!.value;
       expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(5);

@@ -76,12 +76,12 @@ describe('MonthGrid', () => {
     expect(screen.getByTestId('day-cell-2026-10-12').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('labels a cell with the formatted date', async () => {
+  it('names a cell by its content: the digit, then the formatted date', async () => {
     const { localeReady } = setup();
     await localeReady;
-    expect(screen.getByTestId('day-cell-2026-10-08').getAttribute('aria-label')).toBe(
-      formatDate('2026-10-08', REGION_BD_EN),
-    );
+    const cell = screen.getByTestId('day-cell-2026-10-08');
+    expect(cell.hasAttribute('aria-label')).toBe(false);
+    expect(cell.textContent).toContain(`8${formatDate('2026-10-08', REGION_BD_EN)}`);
   });
 
   it('renders no header without onMonthChange', async () => {

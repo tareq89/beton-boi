@@ -208,7 +208,7 @@ describe('/my-class/$sectionId', () => {
     expect(await screen.findByText('Half Yearly')).toBeTruthy();
     expect(await screen.findByText(/^(90|৯০)%$/)).toBeTruthy();
     expect(await screen.findByText('Karim Failed')).toBeTruthy();
-    const tel = await screen.findByRole('link', { name: 'Call guardian of Rafi Absent' });
+    const tel = await screen.findByRole('link', { name: /^Call guardian of Rafi Absent, / });
     expect(tel.getAttribute('href')).toBe('tel:01700000000');
     // formatPhone output; digits are Latin or Bangla depending on the (async) region config.
     expect(tel.textContent).toMatch(/^(01700-000000|০১৭০০-০০০০০০)$/);

@@ -38,10 +38,14 @@ export async function expectNoHorizontalScrollAtWidth(
   await page.goto(path);
   // A loader-gated route (e.g. /fees/dues) shows RoutePending, no h1, until its data lands.
   await expect(pageOrDialogHeading(page, route)).toBeVisible({ timeout: 15_000 });
-  await expectNoHorizontalScroll(page);
-  // [8.14.7] `DataTable`'s card mode exists precisely so a 320/640px page
-  // no longer needs its own inner scroll region.
-  await expectNoInnerHorizontalScroll(page);
+  // Polled for 3 s: a table can paint once before DataTable swaps to cards (its container
+  // width lands a frame later). An overflow that stays still fails.
+  await expect(async () => {
+    await expectNoHorizontalScroll(page);
+    // [8.14.7] `DataTable`'s card mode exists precisely so a 320/640px page
+    // no longer needs its own inner scroll region.
+    await expectNoInnerHorizontalScroll(page);
+  }).toPass({ timeout: 3_000 });
 }
 
 /** Render smoke at a given viewport width — proves the route renders at
@@ -120,6 +124,23 @@ export async function undersizedTargets(page: Page, minimum: number): Promise<st
           y: axisGrowth(num(s.top), num(s.bottom), num(s.height)),
         };
       }
+      /**
+       * Stretched link (card pattern, e.g. /reports): a static element whose
+       * absolute pseudo has inset 0 covers its nearest positioned ancestor,
+       * so that ancestor's box is the real hit area.
+       */
+      function stretchedArea(el: Element): DOMRect | null {
+        if (getComputedStyle(el).position !== 'static') return null;
+        for (const pseudo of ['::before', '::after']) {
+          const s = getComputedStyle(el, pseudo);
+          if (s.position !== 'absolute' || s.content === 'none') continue;
+          if ([s.top, s.right, s.bottom, s.left].some((v) => v !== '0px')) continue;
+          let a = el.parentElement;
+          while (a && getComputedStyle(a).position === 'static') a = a.parentElement;
+          if (a) return a.getBoundingClientRect();
+        }
+        return null;
+      }
       const out: string[] = [];
       document.querySelectorAll(selector).forEach((el) => {
         const rect = el.getBoundingClientRect();
@@ -142,6 +163,8 @@ export async function undersizedTargets(page: Page, minimum: number): Promise<st
           rect.width + Math.max(before.x.near, after.x.near) + Math.max(before.x.far, after.x.far);
         const height =
           rect.height + Math.max(before.y.near, after.y.near) + Math.max(before.y.far, after.y.far);
+        const card = stretchedArea(el);
+        if (card && card.width >= min && card.height >= min) return;
         if (width < min || height < min) {
           const label = el.getAttribute('aria-label') ?? (el.textContent ?? '').trim().slice(0, 40);
           out.push(

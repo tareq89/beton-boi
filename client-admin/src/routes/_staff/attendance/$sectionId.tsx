@@ -716,7 +716,7 @@ function SectionRegisterPage() {
             <StatusBadge tone="neutral" label={t('mark.unmarkedCount', { n: counts.unmarked })} />
           </p>
           {editable && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex flex-1 items-center gap-1 md:flex-none">
                 <Button
                   type="button"
@@ -801,7 +801,7 @@ function SectionRegisterPage() {
       )}
 
       {editable && (
-        <div className="sticky bottom-16 z-20 flex items-center gap-3 rounded-lg border border-border-subtle bg-surface p-3 shadow-e2 md:bottom-0 md:px-5">
+        <div className="sticky bottom-16 z-20 flex flex-wrap items-center gap-3 rounded-lg border border-border-subtle bg-surface p-3 shadow-e2 md:bottom-0 md:px-5">
           <span className="shrink-0 text-text-secondary">
             {t('mark.unmarkedRemaining', { n: counts.unmarked })}
           </span>

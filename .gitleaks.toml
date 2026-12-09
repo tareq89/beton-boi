@@ -3,7 +3,7 @@
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Test and example values live only in these paths"
 paths = [
   '''\.env\.example$''',
@@ -25,3 +25,11 @@ paths = [
   # Built output that only exists in old history.
   '''^ui/storybook-static/''',
 ]
+
+# nightly-e2e.yml: only the throwaway key, so a real token in that file is still reported.
+[[allowlists]]
+description = "Public throwaway CI encryption key"
+condition = "AND"
+paths = ['''^\.github/workflows/nightly-e2e\.yml$''']
+regexes = ['''YmSqNpwxzusjAF12JSD\+JNe\+3LXrbNJiQza2yTnQyR0=''']
+regexTarget = "line"

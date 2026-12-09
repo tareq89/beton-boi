@@ -43,8 +43,20 @@ async function loginAsAccountant(page: Page) {
     if (frame === popup.mainFrame()) urls.push(frame.url());
   });
 
-  await page.getByLabel(tc('approval', 'codeOnly.label')).fill(code);
-  await page.getByRole('button', { name: tc('approval', 'submit'), exact: true }).click();
+  // Another worker can spend this 30 s step between `nextOwnerCode` and the submit (see its
+  // comment); the dialog stays open on a 401, so take a fresh code and submit again.
+  for (let attempt = 0, next = code; ; attempt++) {
+    const stepUp = page.waitForResponse(
+      (r) => r.url().includes('/api/v1/platform/step-up') && r.request().method() === 'POST',
+    );
+    await page.getByLabel(tc('approval', 'codeOnly.label')).fill(next);
+    await page.getByRole('button', { name: tc('approval', 'submit'), exact: true }).click();
+    const res = await stepUp;
+    if (res.ok()) break;
+    expect(res.status(), 'step-up refused for a reason other than a spent code').toBe(401);
+    expect(attempt, 'step-up kept refusing fresh codes').toBeLessThan(2);
+    next = await nextOwnerCode();
+  }
   return { popup, urls, startedAt };
 }
 

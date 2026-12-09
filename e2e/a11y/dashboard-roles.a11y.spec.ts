@@ -51,6 +51,19 @@ async function expectTheme(page: Page, theme: 'light' | 'dark') {
   }
 }
 
+/**
+ * Playwright's click/focus scrolls a control flush to the top of the scroll area, under the
+ * sticky phone header, and axe then reads the header buttons as covering it (target-size
+ * "partially obscured"). Scan at rest instead: every scroller back to the top, focus kept.
+ */
+async function scrollToRest(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    for (const el of [document.scrollingElement, ...document.querySelectorAll('*')]) {
+      if (el && el.scrollTop > 0) el.scrollTop = 0;
+    }
+  });
+}
+
 for (const { locale, theme } of VARIANTS) {
   test.describe(`dashboard a11y · ${locale}${theme === 'dark' ? ' · dark' : ''} @sweep`, () => {
     for (const role of ROLES) {
@@ -81,6 +94,7 @@ for (const { locale, theme } of VARIANTS) {
             await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0, {
               timeout: 20_000,
             });
+            await scrollToRest(page);
             await expectNoAxeViolations(page);
           }
         });
@@ -111,8 +125,10 @@ for (const { locale, theme } of VARIANTS) {
         const box = page.getByRole('checkbox').first();
         await box.focus();
         await expect(box).toBeFocused();
+        await scrollToRest(page);
         await expectNoAxeViolations(page);
         await box.click(); // draft state
+        await scrollToRest(page);
         await expectNoAxeViolations(page);
       });
     });

@@ -364,9 +364,9 @@ describe('GenerateFeesModal', () => {
     await renderModal();
 
     // January 2026 is the default (the year's first month); pick October.
-    await user.click(await screen.findByRole('button', { name: 'Month' }));
+    await user.click(await screen.findByRole('button', { name: /^Month/ }));
     await user.click(await screen.findByRole('button', { name: 'October' }));
-    expect(screen.getByRole('button', { name: 'Month' }).textContent).toBe('October 2026');
+    expect(screen.getByRole('button', { name: /^Month/ }).textContent).toBe('October 2026');
     // Due date defaults to the 10th and shows in a readable form.
     expect(screen.getByRole('button', { name: /^Due date, / }).textContent).toBe(
       '10th October, 2026',

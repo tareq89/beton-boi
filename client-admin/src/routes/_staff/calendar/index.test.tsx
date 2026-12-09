@@ -208,7 +208,7 @@ describe('MonthGrid', () => {
 
     expect(screen.getByTestId('term-bands')).toBeTruthy();
     expect(screen.getByText('Term 1')).toBeTruthy();
-    expect(screen.getByTestId('day-cell-2026-09-10').getAttribute('aria-label')).toBe(
+    expect(screen.getByTestId('day-cell-2026-09-10').textContent).toContain(
       `${formatDate('2026-09-10', REGION_BD_BN)} (Term 1)`,
     );
   });

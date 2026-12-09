@@ -1,4 +1,4 @@
-import { request, test as base } from '@playwright/test';
+import { request, test as base, type Route } from '@playwright/test';
 
 import { SEED_PASSWORD_ENV, SEED_ROLE_EMAILS, type SeedRole } from '../seed-contract';
 import { cockpitSignIn } from '../api';
@@ -146,8 +146,72 @@ export interface AuthOptions {
 }
 
 export const test = base.extend<
-  AuthOptions & { schoolSettingsShared: void; schoolSettingsMode: 'shared' | 'exclusive' }
+  AuthOptions & {
+    schoolSettingsShared: void;
+    schoolSettingsMode: 'shared' | 'exclusive';
+    webkitKeepsRotatedCookie: void;
+  }
 >({
+  // Playwright's WebKit never sends a `Secure` cookie to http://localhost (CI runs the app
+  // over plain http), and Linux WebKit also refuses a `__Host-` cookie without `Secure`. So
+  // every WebKit test silently ran signed out: /auth/refresh had no cookie and the sweeps
+  // scanned the sign-in page. For WebKit only, the fixture keeps the refresh token itself:
+  // it adds it to each /auth/ request and takes the rotated one from each Set-Cookie.
+  // Test-only; the server cookie and production (HTTPS) are unchanged.
+  webkitKeepsRotatedCookie: [
+    async ({ context, browserName, storageState }, use) => {
+      if (browserName !== 'webkit') return use();
+      const NAME = '__Host-refresh_token';
+      const initial =
+        typeof storageState === 'object' && storageState
+          ? storageState.cookies?.find((c) => c.name === NAME)?.value
+          : undefined;
+      let token: string | undefined = initial;
+      const take = (setCookie: string | null | undefined) => {
+        const match = setCookie?.match(/__Host-refresh_token=([^;]*)/);
+        if (match) token = match[1] || undefined;
+      };
+      // Any route that rotates the cookie (auth, account access) updates the token.
+      context.on('response', async (response) => {
+        if (!response.url().includes('/api/v1/')) return;
+        take(await response.headerValue('set-cookie').catch(() => null));
+      });
+      await context.route('**/api/v1/auth/**', async (route) => {
+        // The context can close while a request is in flight (test end): nothing left to answer.
+        try {
+          await answer(route);
+        } catch (error) {
+          if (!/disposed|closed/i.test(String(error))) throw error;
+        }
+      });
+      async function answer(route: Route) {
+        // Only the fixture's token: a stale copy first in the header reads as a replayed token
+        // and the server revokes the whole session (reuse detection).
+        const headers = { ...route.request().headers() };
+        const others = (headers['cookie'] ?? '')
+          .split(/;\s*/)
+          .filter((c) => c && !c.startsWith(`${NAME}=`));
+        const cookie = [...others, ...(token ? [`${NAME}=${token}`] : [])].join('; ');
+        if (cookie) headers['cookie'] = cookie;
+        else delete headers['cookie'];
+        const response = await route.fetch({ headers });
+        take(response.headers()['set-cookie']);
+        // The fixture holds the token, so the browser never needs the cookie: a fulfilled
+        // Set-Cookie for a Secure cookie over http crashed WebKit's network process.
+        const responseHeaders = { ...response.headers() };
+        delete responseHeaders['set-cookie'];
+        await route.fulfill({ response, headers: responseHeaders });
+      }
+      await use();
+    },
+    { auto: true },
+  ],
+  // The built app's service worker claims the page at once, and a request it forwards never
+  // reaches context.route, so on CI (built app) the token injection above never ran. WebKit
+  // blocks it; the PWA specs that need it run under their own config.
+  serviceWorkers: async ({ browserName, serviceWorkers }, use) => {
+    await use(browserName === 'webkit' ? 'block' : serviceWorkers);
+  },
   // Every spec reads module visibility / the school's words, so each test holds the school-settings
   // lock shared; the journeys that change them hold it exclusively (settings-lock.ts).
   schoolSettingsMode: ['shared', { option: true }],

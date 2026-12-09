@@ -1,7 +1,12 @@
 import { ApprovalScope } from '@biddaloy/shared';
 
-import { adminApiSession, createStudentWithDues, post, requestStepUpOtp } from '../api';
-import { SEED_ROLE_EMAILS } from '../seed-contract';
+import {
+  adminApiSession,
+  createStudentWithDues,
+  createUnacceptedAdmin,
+  post,
+  requestStepUpOtp,
+} from '../api';
 import { expect, loggedIn, test } from '../fixtures/test';
 
 /**
@@ -54,12 +59,20 @@ test('a gated route rejects without a token, then accepts a step-up token exactl
   // approver), then verify it. `ACCOUNT_ACCESS_ECHO_SECRETS=true` (test
   // config) echoes the generated OTP back on the request response — same
   // trick `api.ts`'s invite helpers use for invitation tokens.
-  const otp = await requestStepUpOtp(request, admin, SEED_ROLE_EMAILS.admin, ApprovalScope.PAYMENTS_REVERSE);
+  // The approver is a second admin, not the actor: self-approval is refused as soon as the
+  // school has another fee approver, and other specs in the run add admins ([78 D1]).
+  const approver = await createUnacceptedAdmin(request, admin, `StepUp Approver ${Date.now()}`);
+  const otp = await requestStepUpOtp(
+    request,
+    admin,
+    approver.email,
+    ApprovalScope.PAYMENTS_REVERSE,
+  );
 
   const verify = await request.post('/api/v1/auth/step-up', {
     headers: { Authorization: `Bearer ${admin.token}`, 'X-Tenant-ID': admin.tenantId },
     data: {
-      identifier: SEED_ROLE_EMAILS.admin,
+      identifier: approver.email,
       method: 'OTP',
       otp,
       scope: ApprovalScope.PAYMENTS_REVERSE,

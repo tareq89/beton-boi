@@ -22,6 +22,20 @@ function formatViolations(violations: Awaited<ReturnType<AxeBuilder['analyze']>>
  * can reuse it without depending on that sweep-only spec file.
  */
 export async function expectNoAxeViolations(page: Page, include?: string): Promise<void> {
+  // Let finite transitions settle first: a button fading from disabled to enabled
+  // (opacity, colour) reads as a half-blended low contrast mid-way. Spinners loop
+  // forever, so they are skipped, and the wait is capped at 1 s.
+  await page.evaluate(() =>
+    Promise.race([
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map((a) => a.finished.catch(() => undefined)),
+      ),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]),
+  );
   let builder = new AxeBuilder({ page }).withTags(TAGS);
   if (include) builder = builder.include(include);
   const results = await builder.analyze();

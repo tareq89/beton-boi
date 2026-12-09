@@ -27,6 +27,16 @@ describe('international manifest', () => {
     expect(INTERNATIONAL_THEME.fonts.en.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('ships a six-step academics pathway in both languages', () => {
+    const body = INTERNATIONAL_THEME.sections
+      .find((s) => s.key === 'academics')!
+      .fields.find((f) => f.key === 'body')!.defaults!;
+    // Same as the renderer: whitespace-only paragraphs are dropped.
+    const blocks = (text: string) => text.split(/\n\s*\n/).filter((b) => b.trim());
+    expect(blocks(body.en!)).toHaveLength(6);
+    expect(blocks(body.bn!)).toHaveLength(6);
+  });
+
   for (const p of INTERNATIONAL_THEME.palettes) {
     it(`palette ${p.id} passes WCAG AA`, () => {
       const v = p.vars;

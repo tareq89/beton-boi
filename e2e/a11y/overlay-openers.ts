@@ -26,7 +26,8 @@ const SEED_TEMPLATE_NAME = 'বোর্ডের বইয়ের ক্র�
  */
 
 async function expectDialogOpen(page: Page): Promise<void> {
-  const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
+  // `.last()`: a confirm opened over a full-page shell (itself a dialog) is the newest portal.
+  const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog')).last();
   await expect(dialog).toBeVisible();
   // `role="dialog"` resolves to `DialogContent` (`ui/src/primitives/
   // dialog.tsx`), which itself carries the open transition

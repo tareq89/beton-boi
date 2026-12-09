@@ -8,8 +8,15 @@ import { DashboardPage, DashboardSkeleton } from '../../dashboard/layout/dashboa
 import { RouteErrorFallbackWithUpdate } from '../../route-error-fallback';
 import { loadRouteNamespaces } from '../../route-loaders';
 
-/** `?customize=1` opens customise mode (2-11). */
-const searchSchema = z.object({ customize: z.literal(1).optional().catch(undefined) });
+/**
+ * `?customize=1` opens customise mode (2-11). `?trial=1` is read by the shell's
+ * TrialDetailsLanding (the `trial.ending` alert links here); it must be on this
+ * schema, or the router strips it before the dialog can see it.
+ */
+const searchSchema = z.object({
+  customize: z.literal(1).optional().catch(undefined),
+  trial: z.literal(1).optional().catch(undefined),
+});
 
 /**
  * `/dashboard` — the role's widget grid ([169] Epic, wave 2). Widgets are

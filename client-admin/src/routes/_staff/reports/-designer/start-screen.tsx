@@ -151,7 +151,7 @@ export function StartScreen({ meta, onStart }: StartScreenProps) {
           <Button
             type="button"
             variant="link"
-            className="h-auto px-0"
+            className="h-11 px-0 md:h-8"
             onClick={() => onStart(null)}
           >
             {t('start.blank')}

@@ -61,7 +61,10 @@ export function PeriodSwitcher({
       <p className="flex flex-wrap items-start gap-2 rounded-lg border border-border-subtle bg-muted p-4 text-text-secondary">
         <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         <span>{t('period.noRoutineHint')}</span>
-        <Link to="/routines" className="font-medium text-primary underline">
+        <Link
+          to="/routines"
+          className="inline-flex min-h-11 items-center font-medium text-primary underline md:min-h-0"
+        >
           {t('period.openRoutines')}
         </Link>
       </p>

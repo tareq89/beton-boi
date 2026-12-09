@@ -78,7 +78,7 @@ export function NoticeBar({
           variant="ghost"
           size="sm"
           onClick={onOpenDetails}
-          className="h-auto min-h-11 min-w-0 flex-1 justify-start px-0 py-2 text-inherit hover:bg-transparent sm:min-h-0"
+          className="h-auto min-h-11 min-w-0 flex-1 shrink justify-start px-0 py-2 text-inherit hover:bg-transparent sm:min-h-0"
         >
           {body}
         </Button>

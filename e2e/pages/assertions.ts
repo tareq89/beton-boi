@@ -12,12 +12,49 @@ export async function expectUrlParam(page: Page, key: string, value: string): Pr
  * the [8.5.6] responsive suite; lives here because it is a generic
  * page-level assertion, not a suite-specific one). */
 export async function expectNoHorizontalScroll(page: Page): Promise<void> {
-  const overflow = await page.evaluate(() => {
+  const { overflow, wide } = await page.evaluate(() => {
     const el = document.documentElement;
-    return el.scrollWidth - el.clientWidth;
+    const overflow = el.scrollWidth - el.clientWidth;
+    // On failure, name the elements whose right edge passes the viewport.
+    const wide: string[] = [];
+    if (overflow > 1) {
+      for (const node of document.body.querySelectorAll('*')) {
+        if (node.getBoundingClientRect().right <= el.clientWidth + 1) continue;
+        // Content a fitting ancestor clips (truncate, overflow-hidden) cannot scroll the page.
+        let clipped = false;
+        for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+          if (
+            getComputedStyle(p).overflowX !== 'visible' &&
+            p.getBoundingClientRect().right <= el.clientWidth + 1
+          ) {
+            clipped = true;
+            break;
+          }
+        }
+        if (clipped) continue;
+        // The outermost one: its parent still fits, so it names the component that overflows.
+        const parent = node.parentElement;
+        if (
+          parent &&
+          parent !== document.body &&
+          parent.getBoundingClientRect().right > el.clientWidth + 1
+        ) {
+          continue;
+        }
+        const classes = [...node.classList].slice(0, 4).join('.');
+        const label =
+          node.getAttribute('aria-label') ?? node.textContent?.trim().slice(0, 30) ?? '';
+        wide.push(`${node.tagName.toLowerCase()}${classes ? `.${classes}` : ''} "${label}"`);
+        if (wide.length >= 5) break;
+      }
+    }
+    return { overflow, wide };
   });
   // +1 absorbs subpixel rounding (WCAG 1.4.10 reflow check, [8.5.6]).
-  expect(overflow, 'document should not scroll horizontally').toBeLessThanOrEqual(1);
+  expect(
+    overflow,
+    `document should not scroll horizontally (past the edge: ${wide.join(', ')})`,
+  ).toBeLessThanOrEqual(1);
 }
 
 /** [8.14.7] `expectNoHorizontalScroll` only measures `document.

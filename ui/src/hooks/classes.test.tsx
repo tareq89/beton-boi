@@ -82,6 +82,43 @@ describe("useClasses resolves the tenant's class list for a filter dropdown", ()
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(requestedLimit).toBe('100');
   });
+
+  it('joins every page when the school has more classes than one page holds', async () => {
+    server.use(
+      http.get('/api/v1/classes', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+        return HttpResponse.json({
+          data: [classFactory({ name: `Class p${page}` })],
+          total: 2,
+          page,
+          limit: 100,
+          totalPages: 2,
+        });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() => useClasses(), { tenantId: 'tenant-1' });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.data.map((c) => c.name)).toEqual(['Class p1', 'Class p2']);
+  });
+
+  it('fetches only the asked page when the caller pages itself', async () => {
+    const pages: string[] = [];
+    server.use(
+      http.get('/api/v1/classes', ({ request }) => {
+        pages.push(new URL(request.url).searchParams.get('page') ?? '');
+        return HttpResponse.json({ data: [], total: 40, page: 2, limit: 20, totalPages: 2 });
+      }),
+    );
+
+    const { result } = renderHookWithProviders(() => useClasses({ page: 2, limit: 20 }), {
+      tenantId: 'tenant-1',
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(pages).toEqual(['2']);
+  });
 });
 
 describe("useClassSections resolves a class's sections and stays disabled without a classId", () => {

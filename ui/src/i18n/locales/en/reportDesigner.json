@@ -126,7 +126,7 @@
     "title": "What the colours mean"
   },
   "drill": {
-    "open": "See the list: {{what}} ({{value}})"
+    "open": "See the list: {{what}} — {{value}}"
   },
   "back": "Go back",
   "fields": {

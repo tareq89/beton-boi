@@ -149,7 +149,7 @@ describe('/portal/attendance', () => {
     expect(await screen.findByText('90%')).toBeTruthy();
     expect(
       screen.getByRole('button', {
-        name: (n) => n.startsWith(formatDate('2026-09-01', REGION_BD_EN)),
+        name: (n) => n.includes(`— ${formatDate('2026-09-01', REGION_BD_EN)}`),
       }),
     ).toBeTruthy();
   });
@@ -269,7 +269,7 @@ describe('/portal/attendance', () => {
     renderAttendance();
 
     const cell = await screen.findByRole('button', {
-      name: (n) => n.startsWith(formatDate('2026-09-03', REGION_BD_EN)),
+      name: (n) => n.includes(`— ${formatDate('2026-09-03', REGION_BD_EN)}`),
     });
     await userEvent.click(cell);
 
@@ -296,7 +296,7 @@ describe('/portal/attendance', () => {
 
     await userEvent.click(
       await screen.findByRole('button', {
-        name: (n) => n.startsWith(formatDate('2026-09-04', REGION_BD_EN)),
+        name: (n) => n.includes(`— ${formatDate('2026-09-04', REGION_BD_EN)}`),
       }),
     );
 

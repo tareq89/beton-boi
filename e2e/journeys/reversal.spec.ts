@@ -1,4 +1,4 @@
-import { adminApiSession, createStudentWithDues, get, post } from '../api';
+import { adminApiSession, createStudentWithDues, createUnacceptedAdmin, get, post } from '../api';
 import { expect, loggedIn, test } from '../fixtures/test';
 import { t } from '../i18n';
 import { ApprovalModalPage } from '../pages';
@@ -36,6 +36,9 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
   const { studentId } = await createStudentWithDues(request, session, name, { amount: 1000 });
 
   const payment = await recordFullPayment(request, session, studentId);
+  // A second admin approves: self-approval is refused once the school has another fee
+  // approver, and other specs in the run add admins ([78 D1]).
+  const approver = await createUnacceptedAdmin(request, session, `Reversal Approver ${Date.now()}`);
   // `GET /payments/:id` (`PaymentsQueryService.findOne`) nests the invoice
   // under `invoice: { id, invoice_number, status }` — there's no flat
   // `invoice_id` field on this response.
@@ -57,7 +60,7 @@ test('reversing a payment restores dues, cancels the invoice, and nets out of co
     .fill('e2e: reversal journey proof');
   await page.getByRole('button', { name: t('payments.detail.reverseDialog.confirm') }).click();
 
-  await new ApprovalModalPage(page).complete('admin@biddaloy.test');
+  await new ApprovalModalPage(page).complete(approver.email);
 
   await expect(page.getByText(t('payments.detail.reversedBanner'))).toBeVisible();
 

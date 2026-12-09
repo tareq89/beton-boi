@@ -84,7 +84,7 @@ const EXPAND_ICON_CLASS =
   'inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 function fieldClassName(align: 'start' | 'end' | undefined): string {
-  return cn('text-sm', align === 'end' && 'text-end tabular-nums');
+  return cn('text-sm break-words', align === 'end' && 'text-end tabular-nums');
 }
 
 function SkeletonCard({ index }: { index: number }): React.ReactElement {
@@ -214,13 +214,9 @@ export function DataTableCards<TData extends RowData>({
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      {titleCell && (
-                        <span className="block text-h3">{titleCell.value}</span>
-                      )}
+                      {titleCell && <span className="block text-h3">{titleCell.value}</span>}
                       {subtitleCell && (
-                        <span className="block text-text-secondary">
-                          {subtitleCell.value}
-                        </span>
+                        <span className="block text-text-secondary">{subtitleCell.value}</span>
                       )}
                     </div>
                     {badgeCell && <div className="shrink-0">{badgeCell.value}</div>}
@@ -231,7 +227,9 @@ export function DataTableCards<TData extends RowData>({
                         const column = columnById.get(cell.columnId);
                         const align = alignMap.get(cell.columnId);
                         return (
-                          <div key={cell.id}>
+                          // min-w-0 + break-words: a long email or id wraps instead of
+                          // widening the card past a 320px screen.
+                          <div key={cell.id} className="min-w-0">
                             <dt className="text-caption text-text-secondary">
                               {column?.header ?? cell.columnId}
                             </dt>

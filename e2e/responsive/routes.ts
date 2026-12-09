@@ -528,5 +528,10 @@ export async function resolvePath(
       '00000000-0000-4000-8000-000000000000';
     return route.path.replace('$reportId', id);
   }
+  if (route.path === '/legal/$doc') return route.path.replace('$doc', 'terms');
+  if (route.path === '/attendance/imports/$importId') {
+    // An import nobody made: the page's own "not found" state is what gets scanned.
+    return route.path.replace('$importId', '00000000-0000-4000-8000-000000000000');
+  }
   throw new Error(`no resolver for ${route.path}`);
 }

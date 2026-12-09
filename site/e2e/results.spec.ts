@@ -83,7 +83,7 @@ test('expanding a row loads its subjects', async ({ page }) => {
   await filter(page);
   await page.locator('.results-table summary').first().click();
   await expect(page.locator('.results-table .subjects li')).toHaveCount(2);
-  await expect(page.locator('.results-table .subjects')).toContainText('গণিত');
+  await expect(page.locator('.results-table .subjects').first()).toContainText('গণিত');
 });
 
 test('names off: no name column and no name anywhere', async ({ page }) => {

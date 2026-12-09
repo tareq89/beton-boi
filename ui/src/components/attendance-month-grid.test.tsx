@@ -58,7 +58,7 @@ const FEBRUARY_2027 = '2027-02';
 
 // Accessible names start with the long-form date; build them from the formatter.
 const label = (iso: string, rest: string): string =>
-  `${formatDate(parseServerDate(iso), REGION_BD_EN)} — ${rest}`;
+  `${Number(iso.slice(8))} — ${formatDate(parseServerDate(iso), REGION_BD_EN)} — ${rest}`;
 
 describe('AttendanceMonthGrid', () => {
   it('renders all seven visual states, each with an icon and a word', async () => {

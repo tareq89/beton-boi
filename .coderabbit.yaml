@@ -44,8 +44,5 @@ reviews:
         - Proper JSDoc documentation
         - Consistency with existing type definitions
   abort_on_close: true
-  auto_best_practices:
-    enabled: true
-  enable_comment_on_untracked_files: true
 chat:
   auto_reply: true

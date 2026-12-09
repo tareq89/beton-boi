@@ -156,6 +156,8 @@ jobs:
         with:
           name: lighthouse-reports
           path: .lighthouseci/
+          # A dot-directory: upload-artifact skips it by default, so no report was ever saved.
+          include-hidden-files: true
           if-no-files-found: ignore
 
   # [40.4.09] Theme screenshots for the school websites. The site e2e specs write their
