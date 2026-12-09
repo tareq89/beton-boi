@@ -5332,6 +5332,7 @@ export const HELP_ROUTES = {
   '/calendar/import': 'people.calendar',
   '/staff': 'people.staff',
   '/staff/$userId': 'people.staff',
+  '/staff/new': 'people.staff',
   '/staff/import': 'people.staffImport',
   '/programs': 'people.programs',
   '/programs/$programId': 'people.programs',

@@ -137,6 +137,7 @@ export const ROUTE_CRUMBS: Record<string, RouteCrumbs | NoCrumbReason> = {
   '/_staff/calendar/': [{ label: { key: 'calendar' } }],
   '/_staff/staff/': [{ label: { entity: 'staff' } }],
   '/_staff/staff/import': [{ label: { entity: 'staff' } }, { label: { key: 'importFromExcel' } }],
+  '/_staff/staff/new': [{ label: { entity: 'staff' } }, { label: { key: 'new' } }],
   '/_staff/welcome': [{ label: { key: 'welcome' } }],
   '/_staff/staff/teaching-assignments': [
     { label: { entity: 'staff' } },
