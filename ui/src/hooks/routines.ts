@@ -6,6 +6,7 @@ import type { components } from '../api/schema';
 import type { ClassSectionWithCount } from './classes';
 import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys } from './query-keys';
+import { studentKeys } from './students';
 import { shouldRetryQuery } from './retry';
 
 /**
@@ -92,6 +93,8 @@ export function useUpdateShift(id: string) {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
       // The class form reads shifts from the class vocabulary.
       void queryClient.invalidateQueries({ queryKey: classKeys.all });
+      // A rename changes the shift name on its classes, which shift-filtered student lists use.
+      void queryClient.invalidateQueries({ queryKey: studentKeys.all });
     },
   });
 }
