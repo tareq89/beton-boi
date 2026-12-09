@@ -19193,6 +19193,7 @@ export interface components {
             full_name: string;
             /** @enum {string} */
             channel: "SMS" | "EMAIL";
+            contact: string;
             user_exists: boolean;
             join_request: boolean;
         };

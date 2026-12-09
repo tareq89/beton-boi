@@ -20,8 +20,6 @@ gifTour(
       dialog.getByRole('heading', { name: tr('guardians', 'invite.title') }),
     ).toBeVisible();
     await beat(p, 1000);
-    await dialog.getByRole('button', { name: tr('guardians', 'invite.select.runPreview') }).click();
-    await beat(p, 1200);
     await dialog.getByRole('button', { name: tr('common', 'wizard.next') }).click();
     await beat(p, 1500);
     await dialog.getByRole('button', { name: tr('guardians', 'invite.confirm') }).click();

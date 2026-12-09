@@ -207,7 +207,7 @@ If you answered **Yes, set it up** to **Do you want a school website too?** in t
 
    → On the guardians page, **Invite guardians** opens.
 
-2. Press **Preview invitations**. Check who will be invited and who is left out.
+2. Press **Next**. Check who will be invited, the email or phone each invite goes to, and who is left out.
 
    → A line like "3 guardian(s) will be invited — 1 skipped." appears. Nothing has been sent yet.
 

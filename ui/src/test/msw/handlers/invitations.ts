@@ -14,11 +14,18 @@ const previewInvitations = http.post('/api/v1/users/invitations/preview', () =>
   HttpResponse.json({
     total: 2,
     to_invite: [
-      { guardian_id: 'guardian-1', full_name: 'Rahim Uddin', channel: 'SMS', user_exists: false },
+      {
+        guardian_id: 'guardian-1',
+        full_name: 'Rahim Uddin',
+        channel: 'SMS',
+        contact: '01712345678',
+        user_exists: false,
+      },
       {
         guardian_id: 'guardian-2',
         full_name: 'Karim Mia',
         channel: 'EMAIL',
+        contact: 'karim@example.com',
         user_exists: true,
       },
     ],

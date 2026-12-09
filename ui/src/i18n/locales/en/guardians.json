@@ -142,13 +142,13 @@
     "select": {
       "allGuardians": "Every guardian in this school without an active account will be previewed.",
       "importedCohort": "The guardians of the {{count}} just-imported student(s) will be previewed.",
-      "runPreview": "Preview invitations",
       "moreRemain": "This list shows the first 1000 guardians. After they are sent, you can go on to the next 1000."
     },
     "preview": {
-      "runFirst": "Check the preview to see who will be invited.",
       "summary": "{{count}} guardian(s) will be invited — {{skipped}} skipped.",
-      "skippedSummary": "{{count}} skipped"
+      "skippedSummary": "{{count}} skipped",
+      "loading": "Checking who will be invited…",
+      "retry": "Try again"
     },
     "skipReason": {
       "no_contact": "No phone or email on file",

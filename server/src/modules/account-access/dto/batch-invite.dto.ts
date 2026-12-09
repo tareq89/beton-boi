@@ -42,6 +42,8 @@ export class InvitePreviewEntryDto {
   @ApiProperty() guardian_id: string;
   @ApiProperty() full_name: string;
   @ApiProperty({ enum: ['SMS', 'EMAIL'] }) channel: 'SMS' | 'EMAIL';
+  /** The address or number the invite goes to (the email, else the phone). */
+  @ApiProperty() contact: string;
   @ApiProperty() user_exists: boolean;
   /** True when the processor files a join request instead of sending an invite. */
   @ApiProperty() join_request: boolean;

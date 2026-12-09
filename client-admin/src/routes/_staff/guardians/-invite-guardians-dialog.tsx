@@ -73,6 +73,8 @@ export function InviteGuardiansDialog({
 
   function handleStepChange(id: string) {
     setStepId(id === 'preview' ? 'preview' : 'select');
+    // Next is the only way to the list: it runs the preview, so there is no second button to guess at.
+    if (id === 'preview' && preview === null && !previewMutation.isPending) handlePreview();
   }
 
   React.useEffect(() => {
@@ -153,14 +155,6 @@ export function InviteGuardiansDialog({
                       ? t('invite.select.importedCohort', { count: studentIds.length })
                       : t('invite.select.allGuardians')}
                   </p>
-                  <Button type="button" onClick={handlePreview} loading={previewMutation.isPending}>
-                    {t('invite.select.runPreview')}
-                  </Button>
-                  {previewMutation.isError && (
-                    <p role="alert" className="text-destructive">
-                      {t('invite.errors.previewFailed')}
-                    </p>
-                  )}
                 </div>
               ),
             },
@@ -174,7 +168,20 @@ export function InviteGuardiansDialog({
             content: (
               <div className="flex flex-col gap-4">
                 {preview === null ? (
-                  <p className="text-text-secondary">{t('invite.preview.runFirst')}</p>
+                  previewMutation.isError ? (
+                    <div className="flex flex-col items-start gap-2">
+                      <p role="alert" className="text-destructive">
+                        {t('invite.errors.previewFailed')}
+                      </p>
+                      <Button type="button" variant="outline" onClick={handlePreview}>
+                        {t('invite.preview.retry')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <p className="text-text-secondary" role="status">
+                      {t('invite.preview.loading')}
+                    </p>
+                  )
                 ) : (
                   <>
                     {preview.next_after && (
@@ -194,6 +201,8 @@ export function InviteGuardiansDialog({
                             {t(`preferredCommunicationOptions.${entry.channel}`, {
                               defaultValue: entry.channel,
                             })}
+                            {' · '}
+                            <bdi>{entry.contact}</bdi>
                           </li>
                         ))}
                       </ul>
