@@ -173,7 +173,7 @@ describe('CurriculumStep', () => {
     await userEvent.type(input, 'Day');
     expect(screen.getByRole('textbox', { name: 'Shift name' })).toBeTruthy();
     expect(
-      (screen.getByRole('button', { name: 'Save shifts' }) as HTMLButtonElement).disabled,
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Save shifts' }).disabled,
     ).toBe(true);
     expect(created).not.toHaveBeenCalled();
   });

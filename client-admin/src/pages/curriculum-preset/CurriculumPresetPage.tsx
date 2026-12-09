@@ -7,8 +7,8 @@ import { ApiError } from '@biddaloy/ui/api';
 import { Card, ErrorState, Skeleton } from '@biddaloy/ui/components';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { PageContainer, PageHeader, useWizardShellStep, WizardShell } from '@biddaloy/ui/shells';
-import { Info } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { Info } from 'lucide-react';
 import * as React from 'react';
 
 import { AppliedSummary } from './AppliedSummary';
