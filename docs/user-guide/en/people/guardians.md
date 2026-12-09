@@ -112,9 +112,9 @@ Do this after you add students, so that guardians can sign in to the app. You se
 
    → A dialog opens with the title **Invite guardians**. It says: "Preview who will be invited before sending — nothing is sent until you confirm." The first step is called **Select**.
 
-3. Read the line in the dialog: **Every guardian in this school without an active account will be previewed.** Then press **Preview invitations**.
+3. Read the line in the dialog: **Every guardian in this school without an active account will be previewed.** Then press **Next**. The preview runs by itself.
 
-   → The dialog moves to the second step, **Preview**. It says "{number} guardian(s) will be invited — {number} skipped." Below that are the names of the guardians who will get an invitation, and next to each name the channel it will go by (email or SMS). To see who was skipped, press the "skipped" text; the list opens with the reason next to each person.
+   → The dialog moves to the second step, **Preview**. It says "{number} guardian(s) will be invited — {number} skipped." Below that are the names of the guardians who will get an invitation, and next to each name the channel it will go by (email or SMS) and the email address or phone number the invitation goes to. To see who was skipped, press the "skipped" text; the list opens with the reason next to each person.
 
 ![the invitation preview step, with the count of guardians to be invited and the list of skipped guardians](img/guardians-02.png)
 
@@ -287,7 +287,7 @@ The tab is part of the page's address, so you can send someone straight to the "
 | **Full name is required.**                                | Write the name in the **Full name** box.                                                                                                                                          | Admin, Accountant, Office staff |
 | **Couldn't update the guardian. Try again.**              | Check your internet and press **Save changes** again. What you typed stays in the boxes. This also shows if you try to change a phone or email that the guardian uses to sign in. | Admin                           |
 | **Couldn't update linked students. Try again.**           | Check your internet and press **Save** again.                                                                                                                                     | Admin                           |
-| **Could not preview invitations. Please try again.**      | Check your internet and press **Preview invitations** again.                                                                                                                      | Admin                           |
+| **Could not preview invitations. Please try again.**      | Check your internet and press **Try again**.                                                                                                                                      | Admin                           |
 | **Could not send invitations. Please try again.**         | Check your internet and press **Send invitations** again. Guardians whose invitation already went will not get it twice.                                                          | Admin                           |
 | **No guardians found**                                    | Clear the filters. If the list is really empty, first [add students](students.md). If you are a teacher, you see only the guardians of students in your section.                  | Admin                           |
 
@@ -359,7 +359,7 @@ A button that your role is not allowed to use does not show on the page.
 <summary><strong>The whole task together</strong></summary>
 
 <figure>
-  <img src="img/guardians-invite.gif" alt="The whole job on a computer: Invite guardians, Preview invitations, the preview lists who will be invited by SMS or email and who is skipped, then Send invitations and the progress count">
+  <img src="img/guardians-invite.gif" alt="The whole job on a computer: Invite guardians, Next, the preview lists who will be invited by SMS or email and who is skipped, then Send invitations and the progress count">
   <figcaption><em>From the preview to sending</em></figcaption>
 </figure>
 
