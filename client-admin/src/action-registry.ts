@@ -1196,9 +1196,9 @@ export const ACTIONS: readonly PaletteAction[] = [
     id: 'staff.add',
     label: { en: 'Add staff member', bn: 'কর্মী যোগ করুন' },
     permission: Permission.USER_CREATE,
-    kind: 'modal',
+    kind: 'navigate',
     group: 'people',
-    run: (ctx) => ctx.navigate({ to: '/staff?new=1' }),
+    run: (ctx) => ctx.navigate({ to: '/staff/new' }),
   },
   {
     id: 'staff.makeTeacher',

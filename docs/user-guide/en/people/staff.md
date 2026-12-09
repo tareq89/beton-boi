@@ -102,7 +102,7 @@ This page is about the **staff list**. The list holds everyone at the school: te
 
 **From the left menu:** press **People → Staff**. Start at step 1 below.
 
-**From search:** in the search box at the top (Ctrl+K) type **Add staff member** or **Make a staff member a teacher** and choose it. → The staff list opens with the matching dialog already open (**Add staff member** or **Give a teacher profile**). How search works: [Find any page](../start/find-anything.md).
+**From search:** in the search box at the top (Ctrl+K) type **Add staff member** or **Make a staff member a teacher** and choose it. → **Add staff member** opens its own page; **Make a staff member a teacher** opens the staff list with the **Give a teacher profile** dialog already open. How search works: [Find any page](../start/find-anything.md).
 
 **From the setup wizard of a new school:**
 
