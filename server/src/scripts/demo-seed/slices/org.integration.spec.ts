@@ -265,7 +265,11 @@ describe('org slice (integration, 2 years)', () => {
       const want = { 'bmsc-high': 'DEVICE', 'bmsc-primary': 'CLASS_TEACHER' }[s.slug as string];
       expect(s.settings.attendance.dailySource).toBe(want);
       expect(s.settings.attention?.staffSmsFallback ?? false).toBe(false);
-      expect(s.settings.organisation.shifts).toContain('Morning');
+      // Shifts live in the Shift table now (the preset needs one first), not the settings list.
+      const shifts = await q<{ name: string }>(`SELECT name FROM shifts WHERE tenant_id = $1`, [
+        s.id,
+      ]);
+      expect(shifts.map((x) => x.name)).toContain('Morning');
       expect(JSON.stringify(s.settings.region)).toContain('bn');
     }
     expect(schools.filter((s) => s.settings.attendance.arrivalNotice.smsAllowed)).toHaveLength(1);
@@ -275,6 +279,12 @@ describe('org slice (integration, 2 years)', () => {
         WHERE s.slug LIKE 'bmsc-%' AND c.shift_id IS NULL`,
     );
     expect(Number(n)).toBe(0);
+    // ...and the derived name matches the shift row.
+    const [{ mismatched }] = await q<{ mismatched: string }>(
+      `SELECT count(*) AS mismatched FROM classes c JOIN shifts sh ON sh.id = c.shift_id
+        WHERE c.shift IS DISTINCT FROM sh.name`,
+    );
+    expect(Number(mismatched)).toBe(0);
     // Current year: three terms per branch; the NCTB pack's exam templates cover grades 9-10 (High).
     const perTenant = await q(
       `SELECT s.slug,

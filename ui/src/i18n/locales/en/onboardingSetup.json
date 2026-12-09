@@ -40,6 +40,22 @@
       "logo": "School logo",
       "hint": "You can change these later in Settings."
     },
+    "shifts": {
+      "title": "Shifts",
+      "hint": "$t(common:entities.class_other) belong to a shift. Tick the shifts your school runs, or add your own. You can change the times later in Routines.",
+      "customName": "Shift name",
+      "from": "{{name}} starts",
+      "to": "{{name}} ends",
+      "add": "Add another shift",
+      "save": "Save shifts",
+      "invalid": "Give every ticked shift a name, and make it end after it starts.",
+      "error": "Could not save the shifts. Try again.",
+      "loadError": "Could not load the shifts.",
+      "loadErrorLink": "Check that the Routines module is on.",
+      "retry": "Retry",
+      "default": "Default shift for these classes",
+      "required": "Add at least one shift to continue."
+    },
     "curriculum": {
       "title": "$t(common:entities.class_other) and subjects",
       "hint": "Pick a ready-made list of classes and subjects. You can change it later.",

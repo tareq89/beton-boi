@@ -6,6 +6,9 @@ import { StorageService } from '../storage/storage.service';
 import { AuditService } from '../audit/audit.service';
 import { seedSystemReports } from '../reports/system/system-reports.seeder';
 import type { RequestContext } from '../../common/request-context.util';
+import { IsNull } from 'typeorm';
+import { presetNeedsShift, shiftNotFound } from '../../common/filters/known-errors';
+import { Shift } from '../routines/entities/shift.entity';
 import { School } from '../schools/entities/school.entity';
 import { TenantSettingsCache } from '../schools/settings/tenant-settings-cache.service';
 import { PresetRegistryService } from './preset-registry.service';
@@ -105,6 +108,7 @@ export class PresetApplyService {
     await this.dataSource.transaction(async (manager) => {
       await this.assertFresh(manager, tenantId);
       await assertCertificateNamesFree(manager, tenantId, pack);
+      await this.pickShift(manager, tenantId, dto.shift_id); // refuse before any upload
     });
     // Storage round-trips stay outside the transaction (no I/O under the school row lock).
     const artwork = await uploadCertificateArtwork(pack, tenantId, this.storage);
@@ -112,8 +116,10 @@ export class PresetApplyService {
     const created = await this.dataSource.transaction(async (manager) => {
       await this.assertFresh(manager, tenantId);
 
+      const shift = await this.pickShift(manager, tenantId, dto.shift_id);
       const ctx: ApplyContext = {
         manager,
+        shift,
         tenantId,
         userId,
         pack,
@@ -154,6 +160,24 @@ export class PresetApplyService {
     // After commit only: a rolled-back apply must not evict a still-valid cache entry.
     this.settingsCache.invalidate(tenantId);
     return { created };
+  }
+
+  /** The shift the preset's classes join: the one asked for, else the first. 409 when the school has none. */
+  private async pickShift(
+    manager: EntityManager,
+    tenantId: string,
+    shiftId: string | undefined,
+  ): Promise<{ id: string; name: string }> {
+    const shifts = await manager.getRepository(Shift).find({
+      where: { tenant_id: tenantId, deleted_at: IsNull() },
+      order: { sequence: 'ASC' },
+      lock: { mode: 'pessimistic_read' }, // a concurrent rename waits until this apply commits
+    });
+    if (shifts.length === 0) throw presetNeedsShift();
+    // ponytail: omitted id takes the first shift; the wizard always sends one.
+    const shift = shiftId ? shifts.find((x) => x.id === shiftId.toLowerCase()) : shifts[0];
+    if (!shift) throw shiftNotFound();
+    return { id: shift.id, name: shift.name };
   }
 
   /** Refuses a school that already has a preset or academic rows. Call inside a transaction. */

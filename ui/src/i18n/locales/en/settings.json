@@ -332,7 +332,8 @@
   },
   "organisation": {
     "legend": "Shift, version & group",
-    "shiftsLabel": "Shifts",
+    "shiftsMoved": "Shifts now live in Routines > Setup.",
+    "shiftsMovedLink": "Open Routines > Setup",
     "versionsLabel": "Versions",
     "groupsLabel": "Groups",
     "addPlaceholder": "Add a value",

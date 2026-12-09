@@ -288,6 +288,31 @@ describe('CurriculumPresetPage', () => {
     expect(within(blocked).getByText('3')).toBeDefined();
   });
 
+  it('a 409 PRESET_NEEDS_SHIFT closes the dialog and tells the admin to add a shift', async () => {
+    mockApi({ state: 'AVAILABLE' });
+    server.use(
+      http.post('/api/v1/presets/apply', () =>
+        HttpResponse.json(
+          {
+            statusCode: 409,
+            message: 'Add at least one shift before applying a preset',
+            timestamp: '',
+            path: '',
+            requestId: 'r',
+            details: { code: 'PRESET_NEEDS_SHIFT' },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = renderPage();
+    await openConfirm(user);
+    await user.type(await screen.findByLabelText(/Type .* to confirm/), 'NCTB National Curriculum');
+    await user.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText(/has no shift yet/)).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Add a shift first' })).toBeDefined();
+  });
+
   it('CUSTOM shows the status card and blockers, never an apply button', async () => {
     mockApi({ state: 'CUSTOM', blockers: [{ entity: 'students', count: 40 }] });
     renderPage();

@@ -176,11 +176,26 @@ for full field lists.)_
   (`CHK_academic_years_closed_not_current`) stops a closed year from being
   current. An admin can reopen it.
 - **`Class`** — a grade/standard (e.g. "Class 10"), unique per
-  academic-year + school + `shift` + `version`. `shift` (e.g. "Morning" vs
-  "Day") and `version` (e.g. "Bangla" vs "English") are free-text values a
-  school configures for itself in Settings → Organisation
-  (`TenantSettings.organisation.{shifts,versions}`) — a school that doesn't
-  use either dimension just leaves every class's `shift`/`version` `NULL`.
+  academic-year + school + `shift` + `version`. **`shift_id` is the written
+  pointer** to a `Shift` row (Routines > Setup); `classes.shift` is the shift's
+  name, **derived** from it in the same transaction by `ClassService` and the
+  preset apply (never typed in). `version` (e.g. "Bangla" vs "English") is a
+  free-text value a school configures in Settings → Organisation
+  (`TenantSettings.organisation.versions`). A school that doesn't use a
+  dimension leaves it `NULL`. The curriculum preset puts every class it creates
+  in one shift and returns `409 PRESET_NEEDS_SHIFT` if the school has none; an
+  ordinary class create does not require a shift.
+
+  ```mermaid
+  flowchart LR
+    S[Shift<br/>Routines > Setup] -- shift_id --> C[Class]
+    S -. name copied to .-> N[classes.shift<br/>derived text]
+    C --- N
+  ```
+
+  _Legacy:_ `TenantSettings.organisation.shifts` is no longer read or edited;
+  the class vocabulary endpoint lists shift names from the `Shift` table. Follow-up:
+  drop `classes.shift` and the settings list.
   `NULL` is treated as one specific, real value here, not a wildcard: two
   `Class 6` rows with `shift: NULL` **collide**, exactly like two `Class 6`
   rows both with `shift: 'Morning'` would — so a school that never sets a

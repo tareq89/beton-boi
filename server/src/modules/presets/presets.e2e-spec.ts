@@ -59,6 +59,12 @@ describe('Curriculum presets E2E (35.2.6)', () => {
        VALUES ($1, 'Presets E2E', $2, NOW(), NOW())`,
       [id, `presets-e2e-${id}`],
     );
+    // The preset puts every class in a shift, so a school needs one before it applies.
+    await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Morning', '08:00', '13:00', 1)`,
+      [id],
+    );
     for (const [uid, role] of [
       [SEED_ADMIN_USER_ID, UserRole.ADMIN],
       [TEACHER_ID, UserRole.TEACHER],

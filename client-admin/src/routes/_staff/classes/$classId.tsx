@@ -217,7 +217,7 @@ function ClassDetailPage() {
             numericGrade: klass.numeric_grade ?? undefined,
             // Without these, saving from this page sent shift/version null
             // and erased them.
-            shift: klass.shift ?? null,
+            shiftId: klass.shift_id ?? null,
             version: klass.version ?? null,
           }}
           onSaved={() => setEditOpen(false)}

@@ -36,14 +36,16 @@ import {
 } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { useWarnUnsavedChanges } from '@biddaloy/ui/shells';
+import { Link } from '@tanstack/react-router';
 import { CircleMinusIcon, PencilIcon, PlusIcon, Undo2Icon } from 'lucide-react';
 import * as React from 'react';
 
 import { SettingsSaved, SettingsSection } from './settings-layout';
 import { SettingsMutationError } from './settings-mutation-error';
 
-type ListName = 'shifts' | 'versions' | 'groups';
-const LIST_NAMES: ListName[] = ['shifts', 'versions', 'groups'];
+// Shifts moved to Routines > Setup (the Shift table); only versions and groups are edited here.
+type ListName = 'versions' | 'groups';
+const LIST_NAMES: ListName[] = ['versions', 'groups'];
 
 interface Entry {
   value: string;
@@ -79,7 +81,6 @@ function toInitialState(
   organisation: OrganisationSettings | undefined,
 ): Record<ListName, ListState> {
   return {
-    shifts: emptyListState(organisation?.shifts ?? []),
     versions: emptyListState(organisation?.versions ?? []),
     groups: emptyListState(organisation?.groups ?? []),
   };
@@ -98,7 +99,7 @@ function isDirty(state: ListState, saved: string[]): boolean {
  * use it" refusal text back into which list/value it's about — the
  * server keeps this message stable for exactly this reason (see
  * `ui/src/api/errors.ts`'s own comment on `ApiErrorBody`). */
-const REMOVE_REFUSAL_PATTERN = /^Cannot remove "(.+)" from (shifts|versions|groups) —/;
+const REMOVE_REFUSAL_PATTERN = /^Cannot remove "(.+)" from (versions|groups) —/;
 
 export interface OrganisationSectionProps {
   schoolId: string;
@@ -109,7 +110,6 @@ export function OrganisationSection({ schoolId, organisation }: OrganisationSect
   const { t } = useTranslation('settings');
   const [lists, setLists] = React.useState(() => toInitialState(organisation));
   const savedRef = React.useRef({
-    shifts: organisation?.shifts ?? [],
     versions: organisation?.versions ?? [],
     groups: organisation?.groups ?? [],
   });
@@ -195,7 +195,8 @@ export function OrganisationSection({ schoolId, organisation }: OrganisationSect
     });
 
     const organisationPatch = {
-      shifts: finalValues(lists.shifts),
+      // Kept as stored: the legacy list is no longer edited or checked.
+      shifts: organisation?.shifts ?? [],
       versions: finalValues(lists.versions),
       groups: finalValues(lists.groups),
     };
@@ -212,7 +213,6 @@ export function OrganisationSection({ schoolId, organisation }: OrganisationSect
       {
         onSuccess: (settings) => {
           savedRef.current = {
-            shifts: settings.organisation?.shifts ?? [],
             versions: settings.organisation?.versions ?? [],
             groups: settings.organisation?.groups ?? [],
           };
@@ -258,7 +258,13 @@ export function OrganisationSection({ schoolId, organisation }: OrganisationSect
         }
       >
         <TooltipProvider delayDuration={300}>
-          <div className="mt-4 grid gap-6 md:grid-cols-3">
+          <p className="mt-4" data-testid="organisation-shifts-pointer">
+            {t('organisation.shiftsMoved')}{' '}
+            <Link to="/routines/setup" className="font-medium underline">
+              {t('organisation.shiftsMovedLink')}
+            </Link>
+          </p>
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
             {LIST_NAMES.map((list) => (
               <VocabularyList
                 key={list}
@@ -490,7 +496,6 @@ interface VocabularyListProps {
 }
 
 const LABEL_KEY: Record<ListName, string> = {
-  shifts: 'organisation.shiftsLabel',
   versions: 'organisation.versionsLabel',
   groups: 'organisation.groupsLabel',
 };

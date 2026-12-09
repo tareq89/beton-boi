@@ -55,6 +55,12 @@ describe('every registered pack applies to a fresh tenant (integration)', () => 
       slug: `pack-${id}`,
       settings: { version: 1 } as never,
     });
+    // The preset puts every class in a shift, so a school needs one before it applies.
+    await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Morning', '08:00', '13:00', 1)`,
+      [id],
+    );
     return id;
   };
   const settingsOf = async (id: string) =>

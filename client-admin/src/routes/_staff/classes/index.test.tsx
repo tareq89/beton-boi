@@ -255,7 +255,8 @@ describe('/classes', () => {
     await user.click(dialog.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(postedBody).toBeDefined());
-    expect(postedBody?.shift).toBe('Morning');
+    expect(postedBody?.shift_id).toBe('shift-m');
+    expect(postedBody).not.toHaveProperty('shift');
     expect(postedBody?.version).toBe('Bangla');
   });
 
@@ -639,7 +640,15 @@ describe('/classes', () => {
     let postedBody: Record<string, unknown> | undefined;
     server.use(
       http.get('/api/v1/classes/vocabulary', () =>
-        HttpResponse.json({ shifts: ['__none__', 'Day'], versions: [], groups: [] }),
+        HttpResponse.json({
+          shifts: ['__none__', 'Day'],
+          shift_rows: [
+            { id: 'shift-n', name: '__none__' },
+            { id: 'shift-d', name: 'Day' },
+          ],
+          versions: [],
+          groups: [],
+        }),
       ),
       http.get('/api/v1/academic-years', () =>
         HttpResponse.json({ data: [year], total: 1, page: 1, limit: 100, totalPages: 1 }),
@@ -676,6 +685,6 @@ describe('/classes', () => {
     await user.click(dialog.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(postedBody).toBeDefined());
-    expect(postedBody?.shift).toBe('__none__');
+    expect(postedBody?.shift_id).toBe('shift-n');
   });
 });

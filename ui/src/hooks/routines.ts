@@ -4,9 +4,10 @@ import { apiClient } from '../api/client';
 import type { components } from '../api/schema';
 
 import type { ClassSectionWithCount } from './classes';
-import { classesQueryOptions } from './classes';
+import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys } from './query-keys';
 import { shouldRetryQuery } from './retry';
+import { studentKeys } from './students';
 
 /**
  * [21.7.1] Shift / period-slot / room CRUD hooks — setup screens only.
@@ -75,6 +76,8 @@ export function useCreateShift() {
     // a retry resends a non-idempotent create and risks a duplicate.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
     },
   });
 }
@@ -88,6 +91,10 @@ export function useUpdateShift(id: string) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
+      // A rename changes the shift name on its classes, which shift-filtered student lists use.
+      void queryClient.invalidateQueries({ queryKey: studentKeys.all });
     },
   });
 }
@@ -100,6 +107,8 @@ export function useDeleteShift() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
     },
   });
 }

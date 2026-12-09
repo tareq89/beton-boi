@@ -7,6 +7,7 @@ import { ApiError } from '@biddaloy/ui/api';
 import { Card, ErrorState, Skeleton } from '@biddaloy/ui/components';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { PageContainer, PageHeader, useWizardShellStep, WizardShell } from '@biddaloy/ui/shells';
+import { Link } from '@tanstack/react-router';
 import { Info } from 'lucide-react';
 import * as React from 'react';
 
@@ -49,6 +50,10 @@ export interface CurriculumPresetFormProps extends CurriculumPresetPageProps {
   embedded?: boolean;
   /** Told when the admin picks a curriculum (the onboarding step suggests an institution kind from it). */
   onPickChange?: (presetId: string) => void;
+  /** The shift every created class joins (sent as `shift_id`). */
+  shiftId?: string | undefined;
+  /** The wizard's shifts section: no shift yet, so picking and applying stay off. */
+  blocked?: boolean;
 }
 
 /** [13.5.4] The preset flow itself, reusable: the page and the guided onboarding setup both render it. */
@@ -58,6 +63,8 @@ export function CurriculumPresetForm({
   onStepChange: setStepId,
   embedded = false,
   onPickChange,
+  shiftId,
+  blocked = false,
 }: CurriculumPresetFormProps) {
   const { t } = useTranslation('curriculumPreset');
   const pick = usePickText();
@@ -79,6 +86,7 @@ export function CurriculumPresetForm({
     setPreviewId(id);
   };
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [needsShift, setNeedsShift] = React.useState(false);
   const [result, setResult] = React.useState<ApplyPresetResult | null>(null);
 
   const selected = list.data?.find((p) => p.id === selectedId) ?? null;
@@ -103,17 +111,22 @@ export function CurriculumPresetForm({
         preset_id: selected.id,
         start_year: Number(options.startYear),
         stages: options.stages,
+        ...(shiftId ? { shift_id: shiftId } : {}),
         ...(selected.versions?.length ? { versions: options.versions } : {}),
       },
       {
         onSuccess: (data) => {
+          setNeedsShift(false);
           setResult(data);
           setConfirmOpen(false);
         },
         // 409 PRESET_NOT_FRESH: status is re-fetched (hook's onSettled) and
         // turns CUSTOM, which renders BlockedState — nothing to show here.
         onError: (error) => {
-          if (error instanceof ApiError && error.statusCode === 409) setConfirmOpen(false);
+          if (error instanceof ApiError && error.statusCode === 409) {
+            setNeedsShift(error.details?.code === 'PRESET_NEEDS_SHIFT');
+            setConfirmOpen(false);
+          }
         },
       },
     );
@@ -191,7 +204,7 @@ export function CurriculumPresetForm({
           {
             id: 'pick',
             label: t('steps.pick'),
-            isValid: () => selected !== null,
+            isValid: () => selected !== null && !blocked,
             content: (
               <PresetCards
                 presets={list.data}
@@ -204,7 +217,7 @@ export function CurriculumPresetForm({
           {
             id: 'options',
             label: t('steps.options'),
-            isValid: () => optionsValid,
+            isValid: () => optionsValid && !blocked,
             content: selected && (
               <ApplyOptionsForm summary={selected} value={options} onChange={setOptions} />
             ),
@@ -256,6 +269,14 @@ export function CurriculumPresetForm({
         onClose={() => setPreviewId(null)}
         returnFocusTo={previewOpenerRef}
       />
+      {needsShift && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('needsShift')}{' '}
+          <Link to="/routines/setup" className="font-medium underline">
+            {t('needsShiftLink')}
+          </Link>
+        </p>
+      )}
       <ConfirmApplyDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

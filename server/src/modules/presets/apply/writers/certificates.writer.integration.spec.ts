@@ -58,6 +58,7 @@ describe('writeCertificates (integration)', () => {
     const counts = await ds.transaction((manager) => {
       const ctx: ApplyContext = {
         manager,
+        shift: { id: 'unused', name: 'unused' }, // certificates never touch classes
         tenantId,
         userId,
         pack,

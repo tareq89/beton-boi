@@ -19077,13 +19077,15 @@ export interface components {
             numeric_grade?: number;
             /** Format: uuid */
             academic_year_id: string;
-            shift?: string | null;
+            /** Format: uuid */
+            shift_id?: string | null;
             version?: string | null;
         };
         UpdateClassDto: {
             name?: string;
             numeric_grade?: number | null;
-            shift?: string | null;
+            /** Format: uuid */
+            shift_id?: string | null;
             version?: string | null;
         };
         CreateSectionDto: {
@@ -22434,6 +22436,11 @@ export interface components {
             stages: string[];
             /** @description Required (>=1) when the pack has versions; forbidden otherwise. */
             versions?: string[];
+            /**
+             * Format: uuid
+             * @description Shift every created class joins. Omitted: the school's first shift.
+             */
+            shift_id?: string;
         };
         ResetPresetDto: {
             reason: string;
@@ -39227,9 +39234,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": Record<string, never>;
-                };
+                content?: never;
             };
             /** @description Missing/invalid bearer token, or missing/invalid X-Tenant-ID. */
             401: {

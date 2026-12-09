@@ -32,7 +32,7 @@ import {
   useAcademicYears,
   useCreateClass,
   useOrganisationVocabulary,
-  useUpdateClass,
+    useUpdateClass,
 } from '@biddaloy/ui/hooks';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { toLatinDigits } from '@biddaloy/ui/utils';
@@ -45,9 +45,9 @@ export interface ClassFormInitialValues {
   name: string;
   numericGrade: number | undefined;
   /** [33.4.1] `undefined` on create (no previous value); on edit, `null`
-   * means "not set" — same three-state shape `UpdateClassDto.shift`/
+   * means "not set" — same three-state shape `UpdateClassDto.shift_id`/
    * `.version` accept. */
-  shift?: string | null;
+  shiftId?: string | null;
   version?: string | null;
 }
 
@@ -104,7 +104,7 @@ export function ClassFormDialog({
   const [initial] = React.useState(() => initialValues ?? EMPTY_VALUES);
   const [initialYear] = React.useState(() => defaultAcademicYearId ?? '');
   const initialGrade = initial.numericGrade !== undefined ? String(initial.numericGrade) : '';
-  const initialShift = initial.shift ?? NONE_VALUE;
+  const initialShift = initial.shiftId ?? NONE_VALUE;
   const initialVersion = initial.version ?? NONE_VALUE;
   // Callers mount this dialog only while it is open, so state starts fresh
   // on every open (no reset effect needed).
@@ -127,7 +127,8 @@ export function ClassFormDialog({
 
   // [D5] Each select only renders once its vocabulary has 2+ entries — a
   // single-shift school sees nothing new, same rule the list filters use.
-  const shifts = vocabularyQuery.data?.shifts ?? [];
+  // Shifts come from the Shift table (Routines > Setup); the class stores the chosen id.
+  const shifts = vocabularyQuery.data?.shift_rows ?? [];
   const versions = vocabularyQuery.data?.versions ?? [];
   const showShift = shifts.length >= 2;
   const showVersion = versions.length >= 2;
@@ -153,7 +154,7 @@ export function ClassFormDialog({
           academic_year_id: academicYearId,
           // Omitted (not `null`) on create, same reasoning as
           // `numeric_grade` above — there is no previous value to clear.
-          ...(showShift && shift !== NONE_VALUE ? { shift } : {}),
+          ...(showShift && shift !== NONE_VALUE ? { shift_id: shift } : {}),
           ...(showVersion && version !== NONE_VALUE ? { version } : {}),
         },
         { onSuccess: onSaved },
@@ -174,7 +175,11 @@ export function ClassFormDialog({
           // Always sent when the select is shown, same "explicit null
           // clears it" reasoning as `numeric_grade` — omitting it would
           // leave a previously-set shift/version untouched server-side.
-          ...(showShift ? { shift: shift === NONE_VALUE ? null : shift } : {}),
+          // Only when changed: a legacy class has a shift name but no shift id, and an
+          // untouched "Not set" must not clear that name.
+          ...(showShift && shift !== initialShift
+            ? { shift_id: shift === NONE_VALUE ? null : shift }
+            : {}),
           ...(showVersion ? { version: version === NONE_VALUE ? null : version } : {}),
         },
         { onSuccess: onSaved },
@@ -295,9 +300,9 @@ export function ClassFormDialog({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE_VALUE}>{t('classForm.noneOption')}</SelectItem>
-                      {shifts.map((value) => (
-                        <SelectItem key={value} value={value}>
-                          {value}
+                      {shifts.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -117,6 +117,7 @@ describe('/classes/$classId', () => {
     const klass = {
       ...classFactory({ id: 'class-1', name: 'Class 6', academic_year: year }),
       shift: 'Morning',
+      shift_id: 'shift-m',
       version: 'Bangla',
     };
     let patchBody: Record<string, unknown> | undefined;
@@ -145,7 +146,8 @@ describe('/classes/$classId', () => {
     await user.click(dialog.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody).toBeDefined());
-    expect(patchBody?.shift).toBe('Morning');
+    // Unchanged selection is omitted: a legacy class (name, no id) must not be cleared.
+    expect(patchBody).not.toHaveProperty('shift_id');
     expect(patchBody?.version).toBe('Bangla');
   });
 

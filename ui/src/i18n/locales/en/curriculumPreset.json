@@ -128,5 +128,7 @@
     "versions": "Yes, when it has versions",
     "startYear": "Yes",
     "confirmName": "Yes"
-  }
+  },
+  "needsShift": "This school has no shift yet, so the curriculum cannot be applied.",
+  "needsShiftLink": "Add a shift first"
 }

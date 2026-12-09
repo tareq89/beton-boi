@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -38,4 +39,11 @@ export class ApplyPresetDto {
   @ArrayUnique()
   @IsString({ each: true })
   versions?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Shift every created class joins. Omitted: the school\'s first shift.',
+  })
+  @IsOptional()
+  @IsUUID()
+  shift_id?: string;
 }

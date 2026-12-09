@@ -480,6 +480,16 @@ export async function applyPreset(
   session: ApiSession,
   options: { presetId: string; startYear: number; stages: string[]; versions?: string[] },
 ): Promise<{ created: Record<string, number> }> {
+  // The preset's classes join a shift, so a school with none gets a Morning one first.
+  const shifts = await get<{ total: number }>(request, session, '/routines/shifts?limit=1');
+  if (shifts.total === 0) {
+    await post(request, session, '/routines/shifts', {
+      name: 'Morning',
+      day_starts_at: '08:00',
+      day_ends_at: '13:00',
+      sequence: 1,
+    });
+  }
   return post(request, session, '/presets/apply', {
     preset_id: options.presetId,
     start_year: options.startYear,

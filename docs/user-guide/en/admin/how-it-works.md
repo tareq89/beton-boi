@@ -52,7 +52,7 @@ This page is about your **school**. A school is one institution with its own cla
 - [How to know your school is set up correctly](#confirm)
 - [Other situations](#other)
   - [If you have only one school](#task-single-school)
-  - [If you want to rename a shift, version or group](#task-rename-labels)
+  - [If you want to rename a version or group](#task-rename-labels)
 - [Problems and fixes](#trouble)
 - [Who can do what](#roles)
 - [Learn more](#more)
@@ -87,7 +87,7 @@ The colours in the pictures show who does what. Orange boxes are the admin or ac
 - Inside each class there are one or more **Sections**. A student is admitted to one particular section.
 - **Shift** and **Version** are labels on a class. **Group** is a label on a section. All three are optional. If you do not use them, they stay **Not set**.
 - In one academic year you cannot have two classes with the same name, shift and version. If the shift or version is different, two classes can have the same name.
-- You decide the names yourself: **Settings** → **School** section, in the **Shift, version & group** part.
+- You decide the names yourself. Shifts: **Routines > Setup**. Versions and groups: **Settings** → **School** section, in the **Shift, version & group** part.
 - A simple meaning of these words is in the [glossary](../help/glossary.md#shift).
 
 **Example:** Say your school has a morning shift and a day shift. You add "Morning" and "Day" to the **Shifts** list. Now you can open "Class 9" twice in the same academic year: once for the morning shift and once for the day shift. In Class 9 section "A" the **Group** is "Science", and in section "B" it is "Business Studies".
@@ -152,7 +152,7 @@ This page does not save anything. So none of the three states happen here. The p
 
 The first picture is not for you. You will also not need the **Switch school or role** menu at the top. The other four pictures work the same way for your school.
 
-### If you want to rename a shift, version or group <a href="#task-rename-labels" id="task-rename-labels"></a>
+### If you want to rename a version or group <a href="#task-rename-labels" id="task-rename-labels"></a>
 
 1. In the left menu, press **Administration → Settings**.
 
@@ -160,7 +160,7 @@ The first picture is not for you. You will also not need the **Switch school or 
 
 2. In the **School** section, find the **Shift, version & group** part further down.
 
-   → You see three lists: **Shifts**, **Versions** and **Groups**.
+   → You see two lists: **Versions** and **Groups**. Above them a line says shifts are now set in **Routines > Setup**.
 
 3. Press **Rename** next to the name you want to change.
 
@@ -174,6 +174,8 @@ The first picture is not for you. You will also not need the **Switch school or 
 
    → The **Saved** message appears. The new name shows in every class or section that had the old name.
 
+> **Shifts are not here.** To add, rename or delete a shift, press **Open Routines > Setup** (see [Change a shift or a room](../academics/routine-setup.md#task-edit)). A class takes its shift from there.
+
 > **Remember:** A rename does not reach the system until you press **Save** at the bottom of the section. You can rename only one name in a list at a time.
 
 ---
@@ -183,7 +185,7 @@ The first picture is not for you. You will also not need the **Switch school or 
 | What you see                                                                               | What to do                                                                                                                  | Who can help                             |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | **"..." is still used by classes or sections, so it can't be removed. Rename it instead.** | Do not remove the name. Press **Rename**.                                                                                   | Admin                                    |
-| The shift or version I want is not in the list when I add a class                          | First add the name at **Settings** → **School** → **Shift, version & group**. Then add the class.                           | Admin                                    |
+| The shift or version I want is not in the list when I add a class                          | For a shift, add it first in **Routines > Setup**; for a version, at **Settings** → **School** → **Shift, version & group**. Then add the class.                           | Admin                                    |
 | The students of one school do not show in my other school                                  | That is correct. Every branch is a separate school. Use the **Switch school or role** menu at the top to go to that school. | Admin                                    |
 | A teacher sees no section at all                                                           | The teacher has not been given a section. See [Teacher assignment](../help/glossary.md#teacher-assignment).                 | Admin (the **Teacher assignments** page) |
 

@@ -11,11 +11,11 @@ import {
 import { shells } from '../config';
 import { expect, test } from '../fixtures/test';
 import { t } from '../i18n';
-import { focusedText, selectByTypeahead, tabUntilFocused } from './keyboard-utils';
+import { selectByTypeahead, tabUntilFocused } from './keyboard-utils';
 
 /**
- * [33.5.1] Shift/version/group, KEYBOARD ONLY: add a shift in Settings,
- * save, create a class using it, then filter the class list by it. No
+ * [33.5.1] Shift/version/group, KEYBOARD ONLY: use a shift from Routines setup,
+ * create a class using it, then filter the class list by it. No
  * `page.mouse` and no `.click(` call anywhere in this file.
  *
  * Runs against a *dedicated* tenant provisioned over the API
@@ -80,6 +80,17 @@ test.describe('organisation structure', () => {
         end_date: '2026-12-31',
       });
 
+      // Shifts are added in Routines setup (not Settings); seed two over the API so the
+      // class form shows its shift field (D5 hides it under two).
+      for (const [i, name] of [shiftOne, shiftTwo].entries()) {
+        await post(setupRequest, adminSession, '/routines/shifts', {
+          name,
+          day_starts_at: '08:00',
+          day_ends_at: '16:00',
+          sequence: i + 1,
+        });
+      }
+
       const state = await setupRequest.storageState();
       adminContext = await browser.newContext({
         storageState: {
@@ -120,7 +131,7 @@ test.describe('organisation structure', () => {
   test('add a shift, create a class with it, then filter by it — no mouse', async () => {
     const page = adminPage;
 
-    await test.step('skip link, then keyboard-navigate to Settings', async () => {
+    await test.step('skip link first', async () => {
       await page.goto('/dashboard');
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
       await page.evaluate(() => {
@@ -130,47 +141,6 @@ test.describe('organisation structure', () => {
       });
       await page.keyboard.press('Tab');
       await expect(page.getByRole('link', { name: t('nav.skipToContent') })).toBeFocused();
-      // Same "toggle button shares the link's label" seam
-      // `keyboard/attendance.spec.ts` already documents — pin to the link.
-      await tabUntilFocused(page, t('nav.items.settings'), 150, { tag: 'a' });
-      await page.keyboard.press('Enter');
-      // `useRouteFocus` moves focus to the <h1> asynchronously after the
-      // route settles; tabbing before that lets it yank focus mid-sequence.
-      await expect(page.getByRole('heading', { name: t('settings.title') })).toBeFocused();
-      // The organisation section only renders once `useSchoolSettings`
-      // resolves (`SchoolSettingsPage`'s `{schoolId && settingsQuery.data
-      // && (...)}` gate) — waited for explicitly rather than folded into
-      // the Tab search below, so a slow first fetch fails with a clear
-      // "never appeared" message instead of a misleading "not reachable by
-      // Tab" one.
-      await expect(page.getByText(t('settings.organisation.legend'))).toBeVisible();
-    });
-
-    await test.step('add two shifts and save (D5 hides the class-form field under two)', async () => {
-      // `SchoolSettingsPage` renders School Profile, Backup, Regional,
-      // Calendar and Attendance sections before Organisation — a lot of
-      // real focusable fields, not a fixed handful, so this reach needs a
-      // generous ceiling rather than the ~60 a single-section page needs.
-      await tabUntilFocused(page, t('settings.organisation.addPlaceholder'), 200, {
-        tag: 'INPUT',
-      });
-      await page.keyboard.type(shiftOne);
-      await page.keyboard.press('Tab');
-      expect(await focusedText(page)).toBe(t('settings.organisation.addAction'));
-      await page.keyboard.press('Enter');
-
-      // One Shift+Tab back onto the same Add input — the input/button pair
-      // is always the last two focusable elements in the shifts fieldset,
-      // so this reaches it directly without a second `tabUntilFocused`
-      // search through the newly-added entry's own Rename/Remove buttons.
-      await page.keyboard.press('Shift+Tab');
-      await page.keyboard.type(shiftTwo);
-      await page.keyboard.press('Tab');
-      await page.keyboard.press('Enter');
-
-      await tabUntilFocused(page, t('settings.save.action'), 150, { tag: 'BUTTON' });
-      await page.keyboard.press('Enter');
-      await expect(page.getByText(t('settings.save.success'))).toBeVisible();
     });
 
     await test.step('keyboard-navigate to Classes', async () => {
@@ -188,7 +158,9 @@ test.describe('organisation structure', () => {
       // Same late `useRouteFocus` <h1> focus — if it lands after the dialog
       // opens, Radix's trap re-focuses the name input with select: true and
       // the next keystroke wipes what was typed.
-      await expect(page.getByRole('heading', { name: t('classes.list.title'), exact: true })).toBeFocused();
+      await expect(
+        page.getByRole('heading', { name: t('classes.list.title'), exact: true }),
+      ).toBeFocused();
     });
 
     await test.step('create a class with the first shift, without touching the mouse', async () => {

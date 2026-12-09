@@ -25,6 +25,7 @@ import {
 import { Subject } from '../academics/entities/subject.entity';
 import { CalendarEvent } from '../calendar/entities/calendar-event.entity';
 import { CalendarEventClass } from '../calendar/entities/calendar-event-class.entity';
+import { Shift } from '../routines/entities/shift.entity';
 import { AuditService } from '../audit/audit.service';
 import { AuditLog } from '../audit/entities/audit-log.entity';
 import { SchoolSettingsReader } from '../schools/settings/school-settings-reader.service';
@@ -132,9 +133,20 @@ describe('ClassService / SectionService (integration)', () => {
     await dataSource.query('DELETE FROM guardians');
     await dataSource.query('DELETE FROM class_sections');
     await dataSource.query('DELETE FROM classes');
+    await dataSource.query('DELETE FROM shifts');
     await dataSource.query('DELETE FROM academic_years');
     await dataSource.query('DELETE FROM users');
   });
+
+  async function createShift(name: string, tenantId = TENANT_ID) {
+    return dataSource.getRepository(Shift).save({
+      tenant_id: tenantId,
+      name,
+      day_starts_at: '08:00',
+      day_ends_at: '13:00',
+      sequence: 1,
+    });
+  }
 
   async function createYear(tenantId = TENANT_ID) {
     const yearRepo = dataSource.getRepository(AcademicYear);
@@ -307,7 +319,7 @@ describe('ClassService / SectionService (integration)', () => {
   });
 
   describe('vocabulary guard races with a removal [#929]', () => {
-    it('create waits for a removal holding the school row, then rejects the removed shift', async () => {
+    it('create waits for a removal holding the school row, then rejects the removed version', async () => {
       const year = await createYear();
       const schoolRepo = dataSource.getRepository(School);
       const school = await schoolRepo.findOneByOrFail({ id: TENANT_ID });
@@ -320,10 +332,7 @@ describe('ClassService / SectionService (integration)', () => {
           lock: { mode: 'pessimistic_write' },
         });
         created = classService
-          .create(
-            { name: 'Late', academic_year_id: year.id, shift: 'Morning' } as any,
-            TENANT_ID,
-          )
+          .create({ name: 'Late', academic_year_id: year.id, version: 'Bangla' } as any, TENANT_ID)
           .catch((err: unknown) => err);
         // pg_stat_activity cuts long queries: match the start of the entity's column list.
         await waitForLockWaiters(dataSource, '%"School_id"%', 1);
@@ -333,7 +342,7 @@ describe('ClassService / SectionService (integration)', () => {
           {
             settings: {
               ...(school.settings ?? {}),
-              organisation: { ...FAKE_ORGANISATION_VOCABULARY, shifts: ['Day'] },
+              organisation: { ...FAKE_ORGANISATION_VOCABULARY, versions: ['English'] },
             },
           },
         );
@@ -342,6 +351,95 @@ describe('ClassService / SectionService (integration)', () => {
       expect(await created).toBeInstanceOf(BadRequestException);
       expect(await classRepo.count({ where: { tenant_id: TENANT_ID } })).toBe(0);
       await schoolRepo.update({ id: TENANT_ID }, { settings: school.settings });
+    });
+  });
+
+  describe('shift_id on create / update (the written pointer)', () => {
+    it('create writes shift_id and derives the shift name from the Shift row', async () => {
+      const year = await createYear();
+      const morning = await createShift('Morning');
+
+      const created = await classService.create(
+        { name: 'Class 6', academic_year_id: year.id, shift_id: morning.id } as any,
+        TENANT_ID,
+      );
+
+      expect(created).toMatchObject({ shift_id: morning.id, shift: 'Morning' });
+    });
+
+    it("refuses another school's shift (404-equivalent fixed 400), writing nothing", async () => {
+      const year = await createYear();
+      const foreign = await createShift('Day', OTHER_TENANT);
+
+      const err = await classService
+        .create(
+          { name: 'Class 6', academic_year_id: year.id, shift_id: foreign.id } as any,
+          TENANT_ID,
+        )
+        .catch((e) => e);
+
+      expect(err).toBeInstanceOf(BadRequestException);
+      // Rule 23: the sentence never echoes the id that was sent.
+      expect(JSON.stringify(err.getResponse())).not.toContain(foreign.id);
+      expect(await classRepo.count({ where: { tenant_id: TENANT_ID } })).toBe(0);
+    });
+
+    it('refuses an unknown or soft-deleted shift id', async () => {
+      const year = await createYear();
+      const gone = await createShift('Gone');
+      await dataSource.getRepository(Shift).softDelete(gone.id);
+
+      for (const shift_id of [gone.id, '33333333-3333-4333-8333-333333333333']) {
+        await expect(
+          classService.create(
+            { name: 'Class 6', academic_year_id: year.id, shift_id } as any,
+            TENANT_ID,
+          ),
+        ).rejects.toBeInstanceOf(BadRequestException);
+      }
+    });
+
+    it('update moves the class to another shift, and null clears both columns', async () => {
+      const year = await createYear();
+      const morning = await createShift('Morning');
+      const day = await createShift('Day');
+      const created = await classService.create(
+        { name: 'Class 6', academic_year_id: year.id, shift_id: morning.id } as any,
+        TENANT_ID,
+      );
+
+      const moved = await classService.update(created.id, { shift_id: day.id } as any, TENANT_ID);
+      expect(moved).toMatchObject({ shift_id: day.id, shift: 'Day' });
+
+      const cleared = await classService.update(created.id, { shift_id: null } as any, TENANT_ID);
+      expect(cleared).toMatchObject({ shift_id: null, shift: null });
+    });
+
+    it("update refuses another school's shift and leaves the class as it was", async () => {
+      const year = await createYear();
+      const morning = await createShift('Morning');
+      const foreign = await createShift('Day', OTHER_TENANT);
+      const created = await classService.create(
+        { name: 'Class 6', academic_year_id: year.id, shift_id: morning.id } as any,
+        TENANT_ID,
+      );
+
+      await expect(
+        classService.update(created.id, { shift_id: foreign.id } as any, TENANT_ID),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(await classRepo.findOneByOrFail({ id: created.id })).toMatchObject({
+        shift_id: morning.id,
+        shift: 'Morning',
+      });
+    });
+
+    it('the vocabulary lists this school’s shift names from the Shift table', async () => {
+      await createShift('Morning');
+      await createShift('Hidden', OTHER_TENANT);
+
+      const vocabulary = await classService.organisationVocabulary(TENANT_ID);
+
+      expect(vocabulary.shifts).toEqual(['Morning']);
     });
   });
 
@@ -1095,13 +1193,15 @@ describe('ClassService / SectionService (integration)', () => {
   describe('unique index (name, academic_year_id, tenant_id, shift, version) [33.2.1]', () => {
     it('allows two same-name classes in the same year distinguished by shift', async () => {
       const year = await createYear();
+      const m = await createShift('Morning');
+      const d = await createShift('Day');
 
       const morning = await classService.create(
-        { name: 'Class 6', academic_year_id: year.id, shift: 'Morning' } as any,
+        { name: 'Class 6', academic_year_id: year.id, shift_id: m.id } as any,
         TENANT_ID,
       );
       const day = await classService.create(
-        { name: 'Class 6', academic_year_id: year.id, shift: 'Day' } as any,
+        { name: 'Class 6', academic_year_id: year.id, shift_id: d.id } as any,
         TENANT_ID,
       );
 
@@ -1110,8 +1210,9 @@ describe('ClassService / SectionService (integration)', () => {
 
     it('rejects a second class with the same name/year/shift', async () => {
       const year = await createYear();
+      const m = await createShift('Morning');
       await classService.create(
-        { name: 'Class 6', academic_year_id: year.id, shift: 'Morning' } as any,
+        { name: 'Class 6', academic_year_id: year.id, shift_id: m.id } as any,
         TENANT_ID,
       );
 
@@ -1121,7 +1222,7 @@ describe('ClassService / SectionService (integration)', () => {
       // every second create), giving false confidence in the index.
       await expect(
         classService.create(
-          { name: 'Class 6', academic_year_id: year.id, shift: 'Morning' } as any,
+          { name: 'Class 6', academic_year_id: year.id, shift_id: m.id } as any,
           TENANT_ID,
         ),
       ).rejects.toMatchObject({

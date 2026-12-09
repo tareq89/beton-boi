@@ -22,6 +22,14 @@ export class WelcomePage {
     return this.page.getByRole('button', { name: t(`onboardingSetup.${key}`) });
   }
 
+  /** Guided setup, curriculum step: ticks a suggested shift ("Morning" or "Day") and saves it. */
+  async addShift(name: 'Morning' | 'Day'): Promise<void> {
+    await this.page.getByRole('checkbox', { name, exact: true }).click();
+    await this.button('guided.shifts.save').click();
+    // Saved shifts show as ticked, disabled rows; Save goes off with nothing left to add.
+    await expect(this.page.getByRole('checkbox', { name, exact: true })).toBeDisabled();
+  }
+
   async next(): Promise<void> {
     await this.button('footer.next').click();
   }

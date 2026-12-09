@@ -53,6 +53,8 @@ test.describe('register and set up a school', () => {
         await expect(
           page.getByRole('heading', { name: t('onboardingSetup.guided.curriculum.title') }),
         ).toBeVisible();
+        // Skip stays off until the school has a shift.
+        await welcome.addShift('Morning');
         await page
           .getByRole('button', { name: t('onboardingSetup.guided.curriculum.skip') })
           .click();
@@ -103,6 +105,8 @@ test.describe('register and set up a school', () => {
       const { page } = school;
       const welcome = new WelcomePage(page);
       await page.goto('/welcome?step=setup&path=guided&q=2');
+      // The preset's classes join a shift, so the wizard asks for one first.
+      await welcome.addShift('Morning');
       await page
         .getByRole('group', { name: NCTB_NAME_BN })
         .getByRole('button', { name: t('curriculumPreset.cards.select') })

@@ -43,6 +43,24 @@ export function moduleOff(): ForbiddenException {
   return new ForbiddenException(MODULE_OFF_MESSAGE);
 }
 
+// Unknown, deleted or another school's shift id: one fixed sentence, never the id (Rule 23).
+export const SHIFT_NOT_FOUND_MESSAGE = 'Choose a shift that exists in your school';
+export function shiftNotFound(): BadRequestException {
+  return new BadRequestException({
+    message: SHIFT_NOT_FOUND_MESSAGE,
+    details: { code: 'SHIFT_NOT_FOUND' },
+  });
+}
+
+// The curriculum preset puts every class in a shift, so a school with none cannot apply it.
+export const PRESET_NEEDS_SHIFT_MESSAGE = 'Add at least one shift before applying a preset';
+export function presetNeedsShift(): ConflictException {
+  return new ConflictException({
+    message: PRESET_NEEDS_SHIFT_MESSAGE,
+    details: { code: 'PRESET_NEEDS_SHIFT' },
+  });
+}
+
 export const CARD_NO_TAKEN_MESSAGE = 'This card number is already in use';
 
 export function cardNoTaken(): ConflictException {

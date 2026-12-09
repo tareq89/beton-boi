@@ -45,10 +45,16 @@ describe('exam preset writers (integration)', () => {
       name: 'Exam Writers School',
       slug: `exam-writers-${tenantId}`,
     });
+    const [{ id: shiftId }] = await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Morning', '08:00', '13:00', 1) RETURNING id`,
+      [tenantId],
+    );
     const counts: Record<string, number> = {};
     await ds.transaction(async (manager) => {
       const ctx: ApplyContext = {
         manager,
+        shift: { id: shiftId, name: 'Morning' },
         tenantId,
         userId: randomUUID(),
         pack,

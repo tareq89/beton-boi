@@ -337,7 +337,7 @@ function ClassesListPage() {
           initialValues={{
             name: editing.name,
             numericGrade: editing.numeric_grade ?? undefined,
-            shift: editing.shift ?? null,
+            shiftId: editing.shift_id ?? null,
             version: editing.version ?? null,
           }}
           onSaved={() => setEditing(null)}

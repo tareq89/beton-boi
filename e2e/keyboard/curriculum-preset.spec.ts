@@ -5,6 +5,7 @@ import {
   applyPreset,
   get,
   patch,
+  post,
   presetState,
   provisionSchool,
   resendSchoolAdminInvitation,
@@ -115,6 +116,13 @@ test.describe('apply a curriculum preset', () => {
     const api = await playwright.request.newContext({ baseURL: shells.app.baseURL });
     try {
       expect(await presetState(api, admin)).toBe('AVAILABLE');
+      // The preset's classes join a shift; the page sends none, so the server uses the first.
+      await post(api, admin, '/routines/shifts', {
+        name: 'Morning',
+        day_starts_at: '08:00',
+        day_ends_at: '13:00',
+        sequence: 1,
+      });
 
       await test.step('Ctrl+K, Action tab, "Use a ready-made curriculum"', async () => {
         await page.goto('/dashboard');
