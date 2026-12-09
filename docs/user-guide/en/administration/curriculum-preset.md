@@ -119,6 +119,8 @@ This page does not keep anything separately on a phone or computer, so there is 
 
 ---
 
+Every class a ready-made list creates goes into one shift. If the school has no shift yet, the list is not applied; add a shift first in **Academics → Routine setup**. With several shifts, pick which one the classes join.
+
 ## Other situations <a href="#other" id="other"></a>
 
 ### See what is inside before you apply <a href="#task-preview" id="task-preview"></a>

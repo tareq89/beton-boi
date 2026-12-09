@@ -82,7 +82,7 @@ An **institution kind** is a ready set of Off modules and words for one kind of 
 | Kind                    | Shown with                                | What Apply changes                                                                                                                                        |
 | ----------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Primary school**      | Class 1 to 5                              | Turns **Seat plans** and **Evaluations** Off                                                                                                              |
-| **Secondary school**    | Class 6 to 10                             | Nothing. It leaves your current modules and words unchanged                                                                                                     |
+| **Secondary school**    | Class 6 to 10                             | Nothing. It leaves your current modules and words unchanged                                                                                               |
 | **College**             | Class 11 and 12                           | Nothing. **Not verified yet**                                                                                                                             |
 | **Alia madrasa**        | Dakhil and Alim                           | Nothing                                                                                                                                                   |
 | **Qawmi madrasa**       | Hifz and Kitab sections                   | Nothing. **Not verified yet**                                                                                                                             |
@@ -146,9 +146,9 @@ Under a module's name a short note tells you who decides:
 | Note                                                  | Meaning                                                                                                                                               |
 | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Your institution**                                  | You decide. Use the switch                                                                                                                            |
-| **Platform turned it off**                            | SchoolManager turned it Off for your school. You cannot turn it On                                                                                         |
-| **This cannot be turned off.** **Platform locked it** | SchoolManager keeps it On for your school. You cannot turn it Off                                                                                          |
-| **Platform locked it**                                | SchoolManager keeps it Off for your school. You cannot turn it On                                                                                          |
+| **Platform turned it off**                            | SchoolManager turned it Off for your school. You cannot turn it On                                                                                    |
+| **This cannot be turned off.** **Platform locked it** | SchoolManager keeps it On for your school. You cannot turn it Off                                                                                     |
+| **Platform locked it**                                | SchoolManager keeps it Off for your school. You cannot turn it On                                                                                     |
 | **Off because (module) is Off**                       | It needs another module. [**Fines**](../finance/fines.md) need **Fees**, **Seat plans** need **Exams and results**, **Study plans** need **Routines** |
 
 When the platform decides, the switch and the **Who can't see it** button are greyed.
@@ -222,6 +222,8 @@ If someone opens a hidden address anyway (a bookmark or an old link) in the staf
 
 Turning a module Off never deletes its data. Turn it On again and everything is back.
 
+The wizard's shift step needs the **Routines** module On. If it is Off, the step shows a message with a link to this page; turn **Routines** On, then come back.
+
 ### In the setup wizard <a href="#task-wizard" id="task-wizard"></a>
 
 In the **Set up your school** wizard, the curriculum step shows the same **Institution kind** cards. See [Creating your school and the setup wizard](../admin/create-school.md#task-wizard) and [Ready-made curriculum](curriculum-preset.md).
@@ -230,17 +232,17 @@ In the **Set up your school** wizard, the curriculum step shows the same **Insti
 
 ## Problems and fixes <a href="#trouble" id="trouble"></a>
 
-| What you see                                         | What to do                                                                                                    | Who can help     |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------- |
-| **Could not load the institution kinds. Try again.** | Press the retry button and check the internet                                                                 | Admin            |
-| **Could not show this preview. Try again.**          | Close the preview and open the card again                                                                     | Admin            |
-| **Could not load the modules. Try again.**           | Check the internet, then open the tab again                                                                   | Admin            |
-| A switch is grey                                     | Read the note under the name. **Platform turned it off** or **Platform locked it** means SchoolManager decides     | SchoolManager support |
-| **Modules & words** is not in the Settings list      | Only the Admin sees it                                                                                        | Admin            |
-| A menu item or page went missing                     | Its module may be Off, or hidden from your role. Ask your Admin to check **Modules** and **Who can't see it** | Admin            |
-| **This part is not turned on for your institution**  | Admin: press **Turn on**. Others: **Ask your admin**                                                          | Admin            |
-| A page still shows the old word                      | That screen is not ready yet. See [Where your words show today](#task-where)                                  | —                |
-| **Save** on the Words tab will not press             | Check for a half-cleared row or a message about 1 to 40 characters                                            | Admin            |
+| What you see                                         | What to do                                                                                                     | Who can help          |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Could not load the institution kinds. Try again.** | Press the retry button and check the internet                                                                  | Admin                 |
+| **Could not show this preview. Try again.**          | Close the preview and open the card again                                                                      | Admin                 |
+| **Could not load the modules. Try again.**           | Check the internet, then open the tab again                                                                    | Admin                 |
+| A switch is grey                                     | Read the note under the name. **Platform turned it off** or **Platform locked it** means SchoolManager decides | SchoolManager support |
+| **Modules & words** is not in the Settings list      | Only the Admin sees it                                                                                         | Admin                 |
+| A menu item or page went missing                     | Its module may be Off, or hidden from your role. Ask your Admin to check **Modules** and **Who can't see it**  | Admin                 |
+| **This part is not turned on for your institution**  | Admin: press **Turn on**. Others: **Ask your admin**                                                           | Admin                 |
+| A page still shows the old word                      | That screen is not ready yet. See [Where your words show today](#task-where)                                   | —                     |
+| **Save** on the Words tab will not press             | Check for a half-cleared row or a message about 1 to 40 characters                                             | Admin                 |
 
 ---
 
@@ -276,7 +278,7 @@ This table is written by hand. The automatic field tables skip these texts.
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | Source note      | Shows who decides if this module is On. If the platform turned it off or locked it, you cannot change it here. |
 | Who can't see it | Pick the roles that should not see this module. Admins always see it.                                          |
-| Bangla word      | The Bangla word. To go back to the stock word, clear all three boxes of the row.                                                        |
+| Bangla word      | The Bangla word. To go back to the stock word, clear all three boxes of the row.                               |
 | Apply            | Apply changes your modules and words to match the institution kind. Your data stays as it is.                  |
 
 </details>

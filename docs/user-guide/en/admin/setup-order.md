@@ -119,6 +119,8 @@ The row on the card is called **Classes**. It is **Done** as soon as there is on
 
 <img src="img/setup-03-curriculum-preset.png" alt="Ready-made curriculum page: 1 the Choose a curriculum step, 2 a curriculum card, 3 its Choose button; Use this curriculum comes on the Confirm step">
 
+In the setup wizard, the **Classes and subjects** page first asks for your school's **shifts**. The ready-made list stays off until the school has at least one shift.
+
 ### Step 4: Sections <a href="#step-4" id="step-4"></a>
 
 The row on the card is called **Sections**. It is **Done** as soon as there is one section.

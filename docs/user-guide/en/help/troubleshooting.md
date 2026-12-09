@@ -109,6 +109,10 @@ All the sign-in messages: [Signing in → Problems and fixes](../start/sign-in.m
 
 ---
 
+### "Add a shift first" when applying a ready-made curriculum
+
+The school has no shift yet. Add one in **Academics → Routine setup** (or in the setup wizard's **Shifts** section), then apply the list again. A shift name can be up to 50 characters.
+
 ## Phone and app install <a href="#phone" id="phone"></a>
 
 ### The menu has no "Install app"
