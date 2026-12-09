@@ -849,6 +849,11 @@ Every key of the five example files. "From" says which part gives you the value.
 | `ONECODESOFT_API_KEY`                | `prod.enc.env`    | part 6               | key if that provider is chosen (prod only)                                              |
 | `ONECODESOFT_SENDER_ID`              | `prod.enc.env`    | part 6               | sender id if that provider is chosen (prod only)                                        |
 | `ONECODESOFT_API_URL`                | `prod.enc.env`    | part 6               | gateway HTTP API URL (prod only)                                                        |
+| `SMTP_HOST` | `prod.enc.env` | part 6 | platform email (plain SMTP), server host; prod only, staging/demo use Mailpit |
+| `SMTP_PORT` | `prod.enc.env` | part 6 | platform email (plain SMTP), port, e.g. 587; prod only, staging/demo use Mailpit |
+| `SMTP_USER` | `prod.enc.env` | part 6 | platform email (plain SMTP), login; prod only, staging/demo use Mailpit |
+| `SMTP_PASSWORD` | `prod.enc.env` | part 6 | platform email (plain SMTP), password; prod only, staging/demo use Mailpit |
+| `SMTP_FROM` | `prod.enc.env` | part 6 | platform email (plain SMTP), sender address; prod only, staging/demo use Mailpit |
 | `PLATFORM_SMS_PROVIDER`              | `prod.enc.env`    | part 6               | provider name your gateway uses (deprecated, read until the next release; prod only)    |
 | `PLATFORM_SMS_API_KEY`               | `prod.enc.env`    | part 6               | gateway API key (deprecated, read until the next release; prod only)                    |
 | `PLATFORM_SMS_SENDER_ID`             | `prod.enc.env`    | part 6               | sender id approved by the gateway (deprecated, read until the next release; prod only)  |
