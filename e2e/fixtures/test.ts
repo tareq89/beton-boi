@@ -185,10 +185,15 @@ export const test = base.extend<
         }
       });
       async function answer(route: Route) {
+        // Only the fixture's token: a stale copy first in the header reads as a replayed token
+        // and the server revokes the whole session (reuse detection).
         const headers = { ...route.request().headers() };
-        if (token) {
-          headers['cookie'] = [headers['cookie'], `${NAME}=${token}`].filter(Boolean).join('; ');
-        }
+        const others = (headers['cookie'] ?? '')
+          .split(/;\s*/)
+          .filter((c) => c && !c.startsWith(`${NAME}=`));
+        const cookie = [...others, ...(token ? [`${NAME}=${token}`] : [])].join('; ');
+        if (cookie) headers['cookie'] = cookie;
+        else delete headers['cookie'];
         const response = await route.fetch({ headers });
         take(response.headers()['set-cookie']);
         // The fixture holds the token, so the browser never needs the cookie: a fulfilled
