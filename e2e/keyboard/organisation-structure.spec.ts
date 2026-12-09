@@ -11,7 +11,7 @@ import {
 import { shells } from '../config';
 import { expect, test } from '../fixtures/test';
 import { t } from '../i18n';
-import { focusedText, selectByTypeahead, tabUntilFocused } from './keyboard-utils';
+import { selectByTypeahead, tabUntilFocused } from './keyboard-utils';
 
 /**
  * [33.5.1] Shift/version/group, KEYBOARD ONLY: use a shift from Routines setup,

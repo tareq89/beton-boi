@@ -78,6 +78,8 @@ This page has three tabs: **Shifts and periods**, **Rooms** and **Routine rules*
 
 ---
 
+Renaming a shift also renames it on every class that uses it. A shift name can be up to 50 characters.
+
 ## Add a shift <a href="#task-main" id="task-main"></a>
 
 1. Press **Academics → Routine setup** in the left menu.
