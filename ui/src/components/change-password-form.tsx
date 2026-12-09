@@ -145,6 +145,7 @@ export function ChangePasswordForm({
                     <PasswordInput
                       {...field}
                       id="account-change-current-password"
+                      toggleName={t('account.password.fields.current')}
                       autoComplete="current-password"
                       disabled={submitting}
                     />
@@ -166,6 +167,7 @@ export function ChangePasswordForm({
                     <PasswordInput
                       {...field}
                       id="account-change-new-password"
+                      toggleName={t('account.password.fields.new')}
                       autoComplete="new-password"
                       disabled={submitting}
                     />
@@ -193,6 +195,7 @@ export function ChangePasswordForm({
                     <PasswordInput
                       {...field}
                       id="account-change-confirm-password"
+                      toggleName={t('account.password.fields.confirm')}
                       autoComplete="new-password"
                       disabled={submitting}
                     />

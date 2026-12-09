@@ -18,9 +18,12 @@ import { cn } from '../primitives/lib/utils';
 
 import { Input, type InputProps } from './input';
 
-export type PasswordInputProps = Omit<InputProps, 'type'>;
+export type PasswordInputProps = Omit<InputProps, 'type'> & {
+  /** Field name, appended to the toggle's hidden text so several toggles on one page differ. */
+  toggleName?: string;
+};
 
-export function PasswordInput({ className, ...props }: PasswordInputProps) {
+export function PasswordInput({ className, toggleName, ...props }: PasswordInputProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = React.useState(false);
   const Icon = visible ? EyeIcon : EyeOffIcon;
@@ -33,13 +36,14 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         disabled={props.disabled}
         aria-pressed={visible}
         aria-controls={props.id}
-        className="absolute inset-y-0 end-1 my-auto flex h-[calc(var(--control-h,2rem)-0.25rem)] w-10 items-center justify-center rounded-md text-text-secondary outline-none after:absolute after:inset-x-0 after:-inset-y-[0.125rem] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        className="absolute inset-y-0 end-1 my-auto flex h-[calc(var(--control-h,2rem)-0.25rem)] w-11 items-center justify-center rounded-md text-text-secondary outline-none after:absolute after:inset-x-0 after:-inset-y-[0.125rem] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
         onClick={() => setVisible((current) => !current)}
       >
         <Icon className="size-4" aria-hidden="true" />
         {/* Text, not `aria-label`: a label query for "Password" must find only the input. */}
         <span className="sr-only">
           {visible ? t('passwordToggle.hide') : t('passwordToggle.show')}
+          {toggleName ? `: ${toggleName}` : ''}
         </span>
       </button>
     </div>

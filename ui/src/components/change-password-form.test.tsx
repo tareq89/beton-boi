@@ -21,6 +21,14 @@ describe('ChangePasswordForm', () => {
     );
   });
 
+  it('gives each show-password toggle a distinct name', async () => {
+    renderWithProviders(<ChangePasswordForm onSubmit={vi.fn()} />, { locale: 'en' });
+    await screen.findByLabelText('Current password');
+    for (const field of ['Current password', 'New password', 'Confirm new password']) {
+      expect(screen.getByRole('button', { name: `Show password: ${field}` })).toBeTruthy();
+    }
+  });
+
   it('submits { current_password, new_password } only — never the confirm field', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
@@ -146,7 +154,7 @@ describe('ChangePasswordForm', () => {
     const current = await screen.findByLabelText('Current password');
     expect(current.getAttribute('type')).toBe('password');
 
-    const toggles = screen.getAllByRole('button', { name: 'Show password' });
+    const toggles = screen.getAllByRole('button', { name: /^Show password/ });
     expect(toggles).toHaveLength(3);
     await user.click(toggles[0]!);
 

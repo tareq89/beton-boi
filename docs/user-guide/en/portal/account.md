@@ -164,7 +164,7 @@ Only a parent's page has the **Contact numbers** card. Fee reminder calls and te
 
 ### Change your password <a href="#task-password" id="task-password"></a>
 
-1. In the **Change password** card, type **Current password**, **New password** and **Confirm new password**.
+1. In the **Change password** card, type **Current password**, **New password** and **Confirm new password**. Each field has its own eye button to show or hide what you typed.
 
 2. Tap **Change password**.
 
