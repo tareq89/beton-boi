@@ -49,6 +49,10 @@ export interface CurriculumPresetFormProps extends CurriculumPresetPageProps {
   embedded?: boolean;
   /** Told when the admin picks a curriculum (the onboarding step suggests an institution kind from it). */
   onPickChange?: (presetId: string) => void;
+  /** The shift every created class joins (sent as `shift_id`). */
+  shiftId?: string | undefined;
+  /** The wizard's shifts section: no shift yet, so picking and applying stay off. */
+  blocked?: boolean;
 }
 
 /** [13.5.4] The preset flow itself, reusable: the page and the guided onboarding setup both render it. */
@@ -58,6 +62,8 @@ export function CurriculumPresetForm({
   onStepChange: setStepId,
   embedded = false,
   onPickChange,
+  shiftId,
+  blocked = false,
 }: CurriculumPresetFormProps) {
   const { t } = useTranslation('curriculumPreset');
   const pick = usePickText();
@@ -103,6 +109,7 @@ export function CurriculumPresetForm({
         preset_id: selected.id,
         start_year: Number(options.startYear),
         stages: options.stages,
+        ...(shiftId ? { shift_id: shiftId } : {}),
         ...(selected.versions?.length ? { versions: options.versions } : {}),
       },
       {
@@ -191,7 +198,7 @@ export function CurriculumPresetForm({
           {
             id: 'pick',
             label: t('steps.pick'),
-            isValid: () => selected !== null,
+            isValid: () => selected !== null && !blocked,
             content: (
               <PresetCards
                 presets={list.data}
@@ -204,7 +211,7 @@ export function CurriculumPresetForm({
           {
             id: 'options',
             label: t('steps.options'),
-            isValid: () => optionsValid,
+            isValid: () => optionsValid && !blocked,
             content: selected && (
               <ApplyOptionsForm summary={selected} value={options} onChange={setOptions} />
             ),

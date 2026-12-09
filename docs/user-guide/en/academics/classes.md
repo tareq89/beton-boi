@@ -135,7 +135,7 @@ A class lives inside one academic year, for example **Class 6** in the year **20
 
    → If you pick no year, it shows **Academic year is required**. A class cannot be moved to another year later, so pick the right year.
 
-6. If your school has more than one shift or version, the **Shift** and **Version** fields also show. Pick them if needed; if not, leave **Not set**. What they are: [What shift, version and group are](#task-labels).
+6. If your school has more than one shift or version, the **Shift** and **Version** fields also show. The **Shift** list comes from **Routines > Setup**. Pick them if needed; if not, leave **Not set**. What they are: [What shift, version and group are](#task-labels).
 
 ![the Add class dialog, with the name, grade, academic year, shift and version](img/classes-02.png)
 
@@ -192,7 +192,7 @@ To change a section, press **Edit** at the end of its row; the dialog's title is
 
 ### What shift, version and group are <a href="#task-labels" id="task-labels"></a>
 
-All three are optional labels. A field shows only if the school's settings have at least two names for it; with only one name, the field stays hidden.
+All three are optional labels. A field shows only if the school has at least two names for it; with only one name, the field stays hidden. Shifts are set in **Routines > Setup**; versions and groups in **Settings**.
 
 | Label       | Goes on | Example                                                                                                                 |
 | ----------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
@@ -200,7 +200,7 @@ All three are optional labels. A field shows only if the school's settings have 
 | **Version** | Class   | The same class in two mediums: a **Bangla** version and an **English** version                                          |
 | **Group**   | Section | In Class 9, section **A** is **Science**, section **B** is **Business Studies**                                         |
 
-When the shift or version differs, two classes with the same name can exist in the same year. Where the names are set and how to change them: [If you want to change the names of shifts, versions or groups](../admin/how-it-works.md#task-rename-labels). The whole picture: [Academic year, class, section](../admin/how-it-works.md#task-structure).
+When the shift or version differs, two classes with the same name can exist in the same year. Where the names are set and how to change them: [If you want to rename a version or group](../admin/how-it-works.md#task-rename-labels); for shifts see [Change a shift or a room](routine-setup.md#task-edit). The whole picture: [Academic year, class, section](../admin/how-it-works.md#task-structure).
 
 ### Attach subjects <a href="#task-subjects" id="task-subjects"></a>
 
@@ -321,7 +321,7 @@ Press the class name in the list, or **View**, to open its page. At the top are 
 | **Failed to assign teacher**                                                                                    | Check the internet and press **Assign** again.                                                                                                                                                                                               | Admin        |
 | The teacher you want is not in the **Teacher** list                                                             | First [give them a teacher profile](../people/staff.md#task-teacher).                                                                                                                                                                        | Admin        |
 | The class is not in the list                                                                                    | In the **Academic year** filter at the top, pick the right year or **All academic years**.                                                                                                                                                   | Admin        |
-| The **Shift** or **Group** field is not showing                                                                 | The field does not show unless the settings have at least two names. Add names: [Shift, version or group](../admin/how-it-works.md#task-rename-labels).                                                                                      | Admin        |
+| The **Shift** or **Group** field is not showing                                                                 | The field does not show unless the settings have at least two names. Add shifts in **Routines > Setup**, and versions or groups in **Settings**: [Version or group](../admin/how-it-works.md#task-rename-labels).                                                                                      | Admin        |
 
 ---
 

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { OrganisationSection } from './OrganisationSection';
 
 /**
- * [33.4.1]'s "Shift, version & group" settings section. Same
+ * [33.4.1]'s "Shift, version & group" settings section (shifts moved to Routines > Setup; versions and groups stay). Same
  * "client-admin isn't globbed into a running Storybook instance yet" gap
  * `CalendarSection.stories.tsx` notes — written anyway, following that
  * precedent.
@@ -27,7 +27,7 @@ export const Empty: Story = {
 export const Populated: Story = {
   args: {
     organisation: {
-      shifts: ['Morning', 'Day'],
+      shifts: [],
       versions: ['Bangla', 'English'],
       groups: ['Science', 'Commerce', 'Arts'],
     },

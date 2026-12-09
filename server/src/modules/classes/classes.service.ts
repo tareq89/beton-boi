@@ -6,7 +6,9 @@ import {
 } from '@nestjs/common';
 import { assertYearOpen } from '../../common/utils/year-open.guard';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull, In, Not } from 'typeorm';
+import { Repository, IsNull, In, Not, type EntityManager } from 'typeorm';
+import { Shift } from '../routines/entities/shift.entity';
+import { shiftNotFound } from '../../common/filters/known-errors';
 import { EnrollmentStatus, TeacherAssignmentType, AuditAction } from '@biddaloy/shared';
 import { AcademicYear } from '../academics/entities/academic-year.entity';
 import { Class } from '../academics/entities/class.entity';
@@ -103,7 +105,27 @@ export class ClassService {
    * their shift/version filter chips need a route they're actually
    * allowed to call. */
   async organisationVocabulary(tenantId: string) {
-    return this.settingsReader.organisationVocabulary(tenantId);
+    const vocabulary = await this.settingsReader.organisationVocabulary(tenantId);
+    // Shift names come from the Shift table (Routines > Setup), not the settings list.
+    const shifts = await this.repo.manager.getRepository(Shift).find({
+      where: { tenant_id: tenantId, deleted_at: IsNull() },
+      order: { sequence: 'ASC' },
+    });
+    return { ...vocabulary, shifts: shifts.map((x) => x.name) };
+  }
+
+  /** The tenant's own live Shift, or null when no id is sent (null clears). Unknown id is a fixed 400. */
+  private async loadShift(
+    manager: EntityManager,
+    tenantId: string,
+    shiftId: string | null | undefined,
+  ): Promise<Shift | null> {
+    if (!shiftId) return null;
+    const shift = await manager
+      .getRepository(Shift)
+      .findOne({ where: { id: shiftId, tenant_id: tenantId, deleted_at: IsNull() } });
+    if (!shift) throw shiftNotFound();
+    return shift;
   }
 
   async create(
@@ -118,7 +140,6 @@ export class ClassService {
         tenantId,
         manager,
       );
-      assertInVocabulary(dto.shift, organisation.shifts, 'shift');
       assertInVocabulary(dto.version, organisation.versions, 'version');
       // Share-lock the year: AcademicYearService.remove() holds FOR UPDATE and counts classes, so
       // a class cannot slip in under a year that is being deleted. Tenant-scoped, so another
@@ -131,12 +152,14 @@ export class ClassService {
         throw new NotFoundException('Academic year not found');
       }
       await assertYearOpen(manager, tenantId, dto.academic_year_id); // [69.3.05] D4
+      const shift = await this.loadShift(manager, tenantId, dto.shift_id);
       const repo = manager.getRepository(Class);
       const entity = repo.create({
         name: dto.name,
         numeric_grade: dto.numeric_grade,
         academic_year_id: dto.academic_year_id,
-        shift: dto.shift ?? null,
+        shift_id: shift?.id ?? null,
+        shift: shift?.name ?? null,
         version: dto.version ?? null,
         tenant_id: tenantId,
       });
@@ -156,6 +179,7 @@ export class ClassService {
             name: saved.name,
             numeric_grade: saved.numeric_grade,
             academic_year_id: saved.academic_year_id,
+            shift_id: saved.shift_id,
             shift: saved.shift,
             version: saved.version,
           },
@@ -279,25 +303,30 @@ export class ClassService {
     const changedKeys = Object.keys(dto);
     if (changedKeys.length > 0) {
       await this.repo.manager.transaction(async (manager) => {
-        if (dto.shift !== undefined || dto.version !== undefined) {
+        if (dto.version !== undefined) {
           // Inside the transaction, share-locked: a concurrent vocabulary removal waits (#929).
           const organisation = await this.settingsReader.organisationVocabularyLocked(
             tenantId,
             manager,
           );
-          if (dto.shift !== undefined) assertInVocabulary(dto.shift, organisation.shifts, 'shift');
-          if (dto.version !== undefined)
-            assertInVocabulary(dto.version, organisation.versions, 'version');
+          assertInVocabulary(dto.version, organisation.versions, 'version');
         }
         await assertYearOpen(manager, tenantId, existing.academic_year_id); // [69.3.05] D4
         const repo = manager.getRepository(Class);
+        const { shift_id: _shiftId, ...rest } = dto;
+        const patch: Record<string, unknown> = { ...rest };
+        if (dto.shift_id !== undefined) {
+          const shift = await this.loadShift(manager, tenantId, dto.shift_id);
+          patch.shift_id = shift?.id ?? null;
+          patch.shift = shift?.name ?? null;
+        }
         // Diffed against exactly the fields this request changed — see the
         // identical reasoning on FeeStructureService.update.
         const oldValues = Object.fromEntries(
-          changedKeys.map((key) => [key, (existing as any)[key]]),
+          Object.keys(patch).map((key) => [key, (existing as any)[key]]),
         );
 
-        await repo.update({ id, tenant_id: tenantId }, dto);
+        await repo.update({ id, tenant_id: tenantId }, patch);
 
         await this.auditService.record(
           {
@@ -309,7 +338,7 @@ export class ClassService {
             ip_address: context.ip,
             user_agent: context.userAgent,
             old_values: oldValues,
-            new_values: { ...dto },
+            new_values: patch,
           },
           manager,
         );

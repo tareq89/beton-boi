@@ -186,6 +186,81 @@ describe('Classes & Sections E2E', () => {
     });
   });
 
+  describe('shift_id on POST/PATCH /classes', () => {
+    const shiftBody = {
+      name: 'E2E Morning',
+      day_starts_at: '08:00',
+      day_ends_at: '13:00',
+      sequence: 1,
+    };
+
+    it('writes shift_id, derives the shift name, and clears it with null', async () => {
+      const shift = await supertest(app.getHttpServer())
+        .post('/api/v1/routines/shifts')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .send(shiftBody)
+        .expect(201);
+
+      const created = await supertest(app.getHttpServer())
+        .post('/api/v1/classes')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .send({
+          name: 'With Shift',
+          academic_year_id: SEED_ACADEMIC_YEAR_ID,
+          shift_id: shift.body.id,
+        })
+        .expect(201);
+      expect(created.body).toMatchObject({ shift_id: shift.body.id, shift: 'E2E Morning' });
+
+      const cleared = await supertest(app.getHttpServer())
+        .patch(`/api/v1/classes/${created.body.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .send({ shift_id: null })
+        .expect(200);
+      expect(cleared.body).toMatchObject({ shift_id: null, shift: null });
+    });
+
+    it('rejects a shift_id that is not a UUID, and the old free-text shift field', async () => {
+      for (const extra of [{ shift_id: 'not-a-uuid' }, { shift: 'Morning' }]) {
+        await supertest(app.getHttpServer())
+          .post('/api/v1/classes')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .set('X-Tenant-ID', TENANT_ID)
+          .send({ name: 'Bad Shift', academic_year_id: SEED_ACADEMIC_YEAR_ID, ...extra })
+          .expect(400);
+      }
+    });
+
+    it('answers an unknown shift id with a fixed 400 that does not echo it', async () => {
+      const unknown = '33333333-3333-4333-8333-333333333333';
+      const res = await supertest(app.getHttpServer())
+        .post('/api/v1/classes')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', TENANT_ID)
+        .send({ name: 'Unknown Shift', academic_year_id: SEED_ACADEMIC_YEAR_ID, shift_id: unknown })
+        .expect(400);
+      expect(JSON.stringify(res.body)).not.toContain(unknown);
+    });
+
+    it('needs a valid X-Tenant-ID on both routes: missing and malformed are both 401', async () => {
+      const missing = await supertest(app.getHttpServer())
+        .post('/api/v1/classes')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'No Tenant', academic_year_id: SEED_ACADEMIC_YEAR_ID })
+        .expect(401);
+      expect(missing.body.message).toBe('X-Tenant-ID header is required');
+      await supertest(app.getHttpServer())
+        .patch('/api/v1/classes/00000000-0000-4000-8000-000000000123')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .set('X-Tenant-ID', 'not-a-uuid')
+        .send({ shift_id: null })
+        .expect(401);
+    });
+  });
+
   describe('DELETE /classes/:id', () => {
     it('should delete a class', async () => {
       const createRes = await supertest(app.getHttpServer())

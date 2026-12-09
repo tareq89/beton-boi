@@ -13,6 +13,7 @@ export function StepNav({
   primaryLabel,
   busy = false,
   quiet = false,
+  disabled = false,
 }: {
   onBack: () => void;
   onPrimary?: () => void;
@@ -21,6 +22,8 @@ export function StepNav({
   busy?: boolean;
   /** A ghost primary, for when the step's content has its own filled one. */
   quiet?: boolean;
+  /** The primary is off (a step with a missing prerequisite). */
+  disabled?: boolean;
 }) {
   const { t } = useTranslation('onboardingSetup');
   return (
@@ -32,6 +35,7 @@ export function StepNav({
         type={submit ? 'submit' : 'button'}
         onClick={onPrimary}
         loading={busy}
+        disabled={disabled}
         {...(quiet ? { variant: 'ghost' as const } : {})}
       >
         {primaryLabel ?? t('footer.next')}

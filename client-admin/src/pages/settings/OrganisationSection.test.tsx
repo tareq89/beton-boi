@@ -6,12 +6,13 @@ import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrganisationSection } from './OrganisationSection';
+import { WithTestRouter } from './with-test-router';
 
 const SCHOOL_ID = 'school-1';
 
 const ORGANISATION = {
-  shifts: ['Morning', 'Day'],
-  versions: ['Bangla'],
+  shifts: [], // legacy list, no longer edited here
+  versions: ['Morning', 'Day', 'Bangla'],
   groups: [],
 };
 
@@ -39,15 +40,15 @@ describe('OrganisationSection', () => {
   });
 
   it('renders the three list editors with their current values', async () => {
-    renderWithProviders(<OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />, {
+    renderWithProviders(<WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>, {
       locale: 'en',
       role: 'ADMIN',
       tenantId: SCHOOL_ID,
     });
 
-    const shifts = within(await screen.findByTestId('organisation-shifts'));
-    expect(shifts.getByText('Morning')).toBeDefined();
-    expect(shifts.getByText('Day')).toBeDefined();
+    // Shifts moved to Routines > Setup: a pointer, no editor.
+    expect(await screen.findByTestId('organisation-shifts-pointer')).toBeDefined();
+    expect(screen.queryByTestId('organisation-shifts')).toBeNull();
 
     const versions = within(screen.getByTestId('organisation-versions'));
     expect(versions.getByText('Bangla')).toBeDefined();
@@ -70,7 +71,7 @@ describe('OrganisationSection', () => {
     );
 
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
@@ -91,7 +92,7 @@ describe('OrganisationSection', () => {
           {
             statusCode: 400,
             message:
-              'Cannot remove "Day" from shifts — 2 row(s) still use it. Rename it instead, or reassign those rows first.',
+              'Cannot remove "Day" from versions — 2 row(s) still use it. Rename it instead, or reassign those rows first.',
             timestamp: new Date().toISOString(),
             path: '/api/v1/schools/school-1/settings',
             requestId: 'req-1',
@@ -102,12 +103,12 @@ describe('OrganisationSection', () => {
     );
 
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
-    const shifts = within(await screen.findByTestId('organisation-shifts'));
-    const dayRow = shifts.getByText('Day').closest('li')!;
+    const versionsList = within(await screen.findByTestId('organisation-versions'));
+    const dayRow = versionsList.getByText('Day').closest('li')!;
     await user.click(within(dayRow).getByRole('button', { name: 'Remove: Day' }));
 
     await user.click(screen.getAllByRole('button', { name: 'Save' })[0]!);
@@ -129,18 +130,18 @@ describe('OrganisationSection', () => {
         patchBody(body);
         return HttpResponse.json({
           version: 1,
-          organisation: { ...ORGANISATION, shifts: ['Prabhati', 'Day'] },
+          organisation: { ...ORGANISATION, versions: ['Prabhati', 'Day', 'Bangla'] },
         });
       }),
     );
 
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
-    const shifts = within(await screen.findByTestId('organisation-shifts'));
-    const morningRow = shifts.getByText('Morning').closest('li')!;
+    const versionsList = within(await screen.findByTestId('organisation-versions'));
+    const morningRow = versionsList.getByText('Morning').closest('li')!;
     await user.click(within(morningRow).getByRole('button', { name: 'Rename: Morning' }));
 
     const renameInput = within(morningRow).getByPlaceholderText('New name');
@@ -152,20 +153,20 @@ describe('OrganisationSection', () => {
 
     await waitFor(() => expect(patchBody).toHaveBeenCalled());
     const body = patchBody.mock.calls[0]![0];
-    expect(body.organisation.shifts).toEqual(['Prabhati', 'Day']);
-    expect(body.organisationRenames).toEqual([{ list: 'shifts', from: 'Morning', to: 'Prabhati' }]);
+    expect(body.organisation.versions).toEqual(['Prabhati', 'Day', 'Bangla']);
+    expect(body.organisationRenames).toEqual([{ list: 'versions', from: 'Morning', to: 'Prabhati' }]);
   });
 
   // [CodeRabbit, PR #916] Only one rename per list per save — a second
   // rename on a *different* entry must not silently overwrite the first.
   it('refuses a second rename on a different entry in the same list', async () => {
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
-    const shifts = within(await screen.findByTestId('organisation-shifts'));
-    const morningRow = shifts.getByText('Morning').closest('li')!;
+    const versionsList = within(await screen.findByTestId('organisation-versions'));
+    const morningRow = versionsList.getByText('Morning').closest('li')!;
     await user.click(within(morningRow).getByRole('button', { name: 'Rename: Morning' }));
     const renameInput = within(morningRow).getByPlaceholderText('New name');
     await user.type(renameInput, 'Prabhati');
@@ -176,7 +177,7 @@ describe('OrganisationSection', () => {
     // No jest-dom in this repo's test setup (same gotcha
     // `AttendanceSection.test.tsx`'s own comment documents) — a plain
     // `.disabled` read instead of `toBeDisabled()`.
-    const dayRow = shifts.getByText('Day').closest('li')!;
+    const dayRow = versionsList.getByText('Day').closest('li')!;
     const dayRenameButton = within(dayRow).getByRole('button', { name: 'Rename: Day' });
     expect((dayRenameButton as HTMLButtonElement).disabled).toBe(true);
   });
@@ -189,18 +190,18 @@ describe('OrganisationSection', () => {
         patchBody(body);
         return HttpResponse.json({
           version: 1,
-          organisation: { ...ORGANISATION, shifts: ['Shokal', 'Day'] },
+          organisation: { ...ORGANISATION, versions: ['Shokal', 'Day', 'Bangla'] },
         });
       }),
     );
 
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
-    const shifts = within(await screen.findByTestId('organisation-shifts'));
-    let row = shifts.getByText('Morning').closest('li')!;
+    const versionsList = within(await screen.findByTestId('organisation-versions'));
+    let row = versionsList.getByText('Morning').closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Rename: Morning' }));
     let renameInput = within(row).getByPlaceholderText('New name');
     await user.clear(renameInput);
@@ -208,7 +209,7 @@ describe('OrganisationSection', () => {
     await user.click(within(row).getByRole('button', { name: 'Save' }));
 
     // Re-rename the same entry, now reading "Prabhati".
-    row = shifts.getByText('Prabhati').closest('li')!;
+    row = versionsList.getByText('Prabhati').closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Rename: Prabhati' }));
     renameInput = within(row).getByPlaceholderText('New name');
     await user.clear(renameInput);
@@ -219,8 +220,8 @@ describe('OrganisationSection', () => {
 
     await waitFor(() => expect(patchBody).toHaveBeenCalled());
     const body = patchBody.mock.calls[0]![0];
-    expect(body.organisation.shifts).toEqual(['Shokal', 'Day']);
-    expect(body.organisationRenames).toEqual([{ list: 'shifts', from: 'Morning', to: 'Shokal' }]);
+    expect(body.organisation.versions).toEqual(['Shokal', 'Day', 'Bangla']);
+    expect(body.organisationRenames).toEqual([{ list: 'versions', from: 'Morning', to: 'Shokal' }]);
   });
 
   it('shows an alert when the save fails for another reason, and clears it on the next edit', async () => {
@@ -239,7 +240,7 @@ describe('OrganisationSection', () => {
       ),
     );
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
@@ -258,7 +259,7 @@ describe('OrganisationSection', () => {
 
   it('a removed value can be restored before saving', async () => {
     const { user } = renderWithProviders(
-      <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+      <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
       { locale: 'en', role: 'ADMIN', tenantId: SCHOOL_ID },
     );
 
@@ -272,7 +273,7 @@ describe('OrganisationSection', () => {
   describe('conduct items card', () => {
     const renderCard = () =>
       renderWithProviders(
-        <OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} />,
+        <WithTestRouter><OrganisationSection schoolId={SCHOOL_ID} organisation={ORGANISATION} /></WithTestRouter>,
         {
           locale: 'en',
           role: 'ADMIN',

@@ -28,14 +28,10 @@ export class CreateClassDto {
   @IsUUID()
   academic_year_id: string;
 
-  // [33.2.1] Validated in `ClassService.create` against the tenant's own
-  // `TenantSettings.organisation.shifts`/`.versions` vocabulary, not here
-  // — the DTO only checks shape, the service knows what's in vocabulary.
+  // The class's Shift (routines module). The `classes.shift` name column is derived from it.
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  @SanitizeText()
-  shift?: string | null;
+  @IsUUID()
+  shift_id?: string | null;
 
   @IsOptional()
   @IsString()
@@ -63,13 +59,10 @@ export class UpdateClassDto {
   @IsInt()
   numeric_grade?: number | null;
 
-  // `| null`, same reasoning as `numeric_grade` above — an explicit
-  // `null` clears a previously-set shift/version.
+  // `| null` clears the shift (and the derived `shift` name).
   @IsOptional()
-  @IsString()
-  @MaxLength(50)
-  @SanitizeText()
-  shift?: string | null;
+  @IsUUID()
+  shift_id?: string | null;
 
   @IsOptional()
   @IsString()

@@ -78,6 +78,12 @@ describe('PresetApplyService (integration)', () => {
       slug: `apply-${id}`,
       settings: { version: 1 } as never,
     });
+    // The preset puts every class in a shift, so a school needs one before it applies.
+    await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Morning', '08:00', '13:00', 1)`,
+      [id],
+    );
     return id;
   };
   const dto = { preset_id: 'test/pack', start_year: 2026, stages: ['PRIMARY', 'SECONDARY'] };
@@ -130,6 +136,50 @@ describe('PresetApplyService (integration)', () => {
       audits: 0,
     });
     expect((await ds.getRepository(School).findOneByOrFail({ id: b })).settings).toEqual(bBefore);
+  });
+
+  it('every created class joins the chosen shift, with its name derived', async () => {
+    registry.packs = [makeTestPack()];
+    const a = await newSchool();
+    const [{ id: evening }] = await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Evening', '15:00', '19:00', 2) RETURNING id`,
+      [a],
+    );
+
+    await svc.apply(a, uid, { ...dto, shift_id: evening });
+
+    const classes = await ds.getRepository(Class).findBy({ tenant_id: a });
+    expect(classes).toHaveLength(3);
+    expect(classes.every((c) => c.shift_id === evening && c.shift === 'Evening')).toBe(true);
+  });
+
+  it('a school with no shift is refused with 409 PRESET_NEEDS_SHIFT and nothing is written', async () => {
+    registry.packs = [makeTestPack()];
+    const a = await newSchool();
+    await ds.query(`DELETE FROM shifts WHERE tenant_id = $1`, [a]);
+
+    const err = await svc.apply(a, uid, dto).catch((e) => e);
+
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse()).toMatchObject({ details: { code: 'PRESET_NEEDS_SHIFT' } });
+    expect(await rows(a)).toMatchObject({ classes: 0, years: 0, audits: 0 });
+    expect(await presetOf(a)).toBeUndefined();
+  });
+
+  it("another school's shift id is refused with a fixed 400", async () => {
+    registry.packs = [makeTestPack()];
+    const a = await newSchool();
+    const b = await newSchool();
+    const [{ id: theirs }] = await ds.query(`SELECT id FROM shifts WHERE tenant_id = $1 LIMIT 1`, [
+      b,
+    ]);
+
+    const err = await svc.apply(a, uid, { ...dto, shift_id: theirs }).catch((e) => e);
+
+    expect(err.getStatus()).toBe(400);
+    expect(JSON.stringify(err.getResponse())).not.toContain(theirs);
+    expect(await rows(a)).toMatchObject({ classes: 0 });
   });
 
   it('second apply and a school with a manual year are refused', async () => {

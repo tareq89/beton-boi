@@ -332,7 +332,8 @@
   },
   "organisation": {
     "legend": "শিফট, ভার্সন ও গ্রুপ",
-    "shiftsLabel": "শিফট",
+    "shiftsMoved": "শিফট এখন রুটিন > সেটআপ থেকে ঠিক করতে হয়।",
+    "shiftsMovedLink": "রুটিন > সেটআপ খুলুন",
     "versionsLabel": "ভার্সন",
     "groupsLabel": "গ্রুপ",
     "addPlaceholder": "একটি মান যোগ করুন",

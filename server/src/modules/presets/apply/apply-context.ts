@@ -13,6 +13,8 @@ export interface ApplyContext {
   userId: string;
   pack: PresetPack;
   options: PresetApplyOptions;
+  /** The shift every created class joins (chosen by the service before the writers run). */
+  shift: { id: string; name: string };
   /** Certificate artwork uploaded before the transaction, keyed `<suggestion key>/<side>`. */
   artwork: Map<string, CertificateArtwork>;
   ids: {

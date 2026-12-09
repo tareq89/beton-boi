@@ -14,6 +14,7 @@ import {
   useInstitutionKinds,
 } from '../../../pages/settings/modules-words/use-institution-kinds';
 
+import { ShiftsSection } from './shifts-section';
 import { StepNav } from './step-nav';
 
 const appliedKeyFor = (schoolId: string | null | undefined) => `welcome-kind-applied:${schoolId}`;
@@ -76,6 +77,10 @@ export function CurriculumStep({ onBack, onNext }: { onBack: () => void; onNext:
     if (await applyPicked()) onNext();
   }
 
+  const [shiftState, setShiftState] = React.useState<{ count: number; shiftId?: string }>({
+    count: 0,
+  });
+  const noShift = shiftState.count === 0;
   const wizardOpen = !!schoolId && !!status.data && status.data.state === 'AVAILABLE';
 
   return (
@@ -95,13 +100,18 @@ export function CurriculumStep({ onBack, onNext }: { onBack: () => void; onNext:
       ) : !status.data && !status.isError ? (
         <Skeleton aria-busy="true" className="h-44 w-full" />
       ) : schoolId ? (
+        <>
+        <ShiftsSection onChange={setShiftState} />
         <CurriculumPresetForm
           embedded
+          shiftId={shiftState.shiftId}
+          blocked={noShift}
           schoolId={schoolId}
           stepId={presetStep}
           onStepChange={setPresetStep}
           onPickChange={setPickedPack}
         />
+        </>
       ) : null}
       <KindCards
         kinds={kinds.data}
@@ -157,6 +167,7 @@ export function CurriculumStep({ onBack, onNext }: { onBack: () => void; onNext:
           onPrimary={onNext}
           busy={applyKind.isPending}
           quiet
+          disabled={noShift}
           primaryLabel={t('guided.curriculum.skip')}
         />
       ) : (

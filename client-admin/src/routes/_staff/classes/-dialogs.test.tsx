@@ -57,7 +57,7 @@ describe('classes dialogs', () => {
     const view = renderWithProviders(
       <ClassFormDialog
         {...props}
-        initialValues={{ name: 'Class 6', numericGrade: undefined, shift: null, version: null }}
+        initialValues={{ name: 'Class 6', numericGrade: undefined, shiftId: null, version: null }}
       />,
       { tenantId: 'tenant-1', role: 'ADMIN', locale: 'en' },
     );
@@ -67,7 +67,7 @@ describe('classes dialogs', () => {
         initialValues={{
           name: 'Class 6 (renamed)',
           numericGrade: undefined,
-          shift: null,
+          shiftId: null,
           version: null,
         }}
       />,

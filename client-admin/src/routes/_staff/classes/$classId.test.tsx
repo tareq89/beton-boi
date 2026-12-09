@@ -117,11 +117,24 @@ describe('/classes/$classId', () => {
     const klass = {
       ...classFactory({ id: 'class-1', name: 'Class 6', academic_year: year }),
       shift: 'Morning',
+      shift_id: 'shift-m',
       version: 'Bangla',
     };
     let patchBody: Record<string, unknown> | undefined;
     server.use(
       classHandlers.vocabularyPopulated,
+      http.get('/api/v1/routines/shifts', () =>
+        HttpResponse.json({
+          data: [
+            { id: 'shift-m', name: 'Morning' },
+            { id: 'shift-d', name: 'Day' },
+          ],
+          total: 2,
+          page: 1,
+          limit: 100,
+          totalPages: 1,
+        }),
+      ),
       http.get('/api/v1/classes/:id', () => HttpResponse.json(klass)),
       http.get('/api/v1/classes/:classId/sections', () => HttpResponse.json([])),
       http.patch('/api/v1/classes/:id', async ({ request }) => {
@@ -145,7 +158,7 @@ describe('/classes/$classId', () => {
     await user.click(dialog.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(patchBody).toBeDefined());
-    expect(patchBody?.shift).toBe('Morning');
+    expect(patchBody?.shift_id).toBe('shift-m');
     expect(patchBody?.version).toBe('Bangla');
   });
 

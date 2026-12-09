@@ -23,7 +23,6 @@ import {
 import { InstitutionKindService } from '../../../modules/presets/institution-kind.service';
 import { SchoolsService } from '../../../modules/schools/schools.service';
 import type { TenantSettingsDto } from '../../../modules/schools/dto/tenant-settings.dto';
-import { TenantSettingsCache } from '../../../modules/schools/settings/tenant-settings-cache.service';
 import { School } from '../../../modules/schools/entities/school.entity';
 import { User } from '../../../modules/users/entities/user.entity';
 import { UserTenant } from '../../../modules/auth/entities/user-tenant.entity';
@@ -382,24 +381,7 @@ export const slice: DemoSlice = {
       const base = spans.length > 1 ? spans[spans.length - 2] : current;
       const rollover = base !== current;
 
-      // Current year, classes, subjects, grading scale and exam templates: the real service (D4).
-      await ctx.app.get(PresetApplyService).apply(school.id, admin.id, {
-        preset_id: 'bd/nctb',
-        start_year: Number(base.start.slice(0, 4)),
-        stages: b.stages,
-        versions: ['bangla'],
-      } as ApplyPresetDto);
-      // The pack opens every year in January; College runs Jul-Jun (D32).
-      const yearRepo = ctx.ds.getRepository(AcademicYear);
-      const baseYear = (await yearRepo.findOneByOrFail({
-        tenant_id: school.id,
-        is_current: true,
-      }))!;
-      await ctx.ds.query(
-        `UPDATE academic_years SET name = $1, start_date = $2, end_date = $3 WHERE id = $4`,
-        [base.name, base.start, base.end, baseYear.id],
-      );
-
+      // The shift comes first: the preset puts every class it creates in a shift.
       // Shift + period slots (a break where the branch has one).
       const [dayStart, dayEnd] = b.day;
       const shift = await ctx.ds.getRepository(Shift).save({
@@ -427,15 +409,25 @@ export const slice: DemoSlice = {
       const periodSlots = await ctx.ds.getRepository(PeriodSlot).save(slotRows);
       rows += 1 + periodSlots.length;
 
-      // Vocabulary: apply resets shifts to none, so add Morning after it; classes point at the shift.
-      const fresh = await schoolRepo.findOneByOrFail({ id: school.id });
-      const organisation = (fresh.settings?.organisation ?? {}) as Record<string, unknown>;
-      fresh.settings = {
-        ...fresh.settings,
-        organisation: { ...organisation, shifts: ['Morning'] },
-      };
-      await schoolRepo.save(fresh);
-      ctx.app.get(TenantSettingsCache).invalidate(school.id);
+      // Current year, classes, subjects, grading scale and exam templates: the real service (D4).
+      await ctx.app.get(PresetApplyService).apply(school.id, admin.id, {
+        preset_id: 'bd/nctb',
+        start_year: Number(base.start.slice(0, 4)),
+        stages: b.stages,
+        versions: ['bangla'],
+        shift_id: shift.id,
+      } as ApplyPresetDto);
+      // The pack opens every year in January; College runs Jul-Jun (D32).
+      const yearRepo = ctx.ds.getRepository(AcademicYear);
+      const baseYear = (await yearRepo.findOneByOrFail({
+        tenant_id: school.id,
+        is_current: true,
+      }))!;
+      await ctx.ds.query(
+        `UPDATE academic_years SET name = $1, start_date = $2, end_date = $3 WHERE id = $4`,
+        [base.name, base.start, base.end, baseYear.id],
+      );
+
       // The real app always has both services. The slim test modules of the other slices' specs
       // do not (they never read modules), so the lookup is non-strict and org.integration.spec.ts
       // pins that the real run applied the kind.
@@ -451,9 +443,6 @@ export const slice: DemoSlice = {
         } as unknown as TenantSettingsDto;
         await schoolsService.updateSettings(school.id, homeworkOff, admin.id);
       }
-      await ctx.ds
-        .getRepository(Class)
-        .update({ tenant_id: school.id }, { shift: 'Morning', shift_id: shift.id });
 
       // The current year's classes, then every older year cloned from them (D4: bulk insert).
       const baseClasses = await ctx.ds.getRepository(Class).find({

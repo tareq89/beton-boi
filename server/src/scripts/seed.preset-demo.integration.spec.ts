@@ -50,6 +50,11 @@ describe('ensurePresetDemoSeed (integration)', () => {
 
     registry.packs = [makeTestPack()];
     const admin = await ds.getRepository(UserTenant).findOneByOrFail({ tenant_id: first.id });
+    await ds.query(
+      `INSERT INTO shifts (tenant_id, name, day_starts_at, day_ends_at, sequence)
+       VALUES ($1, 'Morning', '08:00', '13:00', 1)`,
+      [first.id],
+    );
     const { created } = await apply.apply(first.id, admin.user_id, {
       preset_id: 'test/pack',
       start_year: 2026,

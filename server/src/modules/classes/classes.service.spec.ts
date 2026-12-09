@@ -12,6 +12,7 @@ import { Subject } from '../academics/entities/subject.entity';
 import { Student } from '../students/entities/student.entity';
 import { Enrollment } from '../students/entities/enrollment.entity';
 import { AuditService } from '../audit/audit.service';
+import { Shift } from '../routines/entities/shift.entity';
 import { SchoolSettingsReader } from '../schools/settings/school-settings-reader.service';
 
 /**
@@ -29,7 +30,7 @@ const TENANT_ID = 'tenant-1';
  * itself — `create`/`update` in `classes.service.ts` build the entity
  * inside `repo.manager.transaction`, so the callback needs a working
  * `getRepository` too. */
-function createRepoStub() {
+function createRepoStub(shiftRepo?: any) {
   const repo: any = {
     create: vi.fn((v: any) => v),
     save: vi.fn(async (v: any) => ({ id: 'new-id', ...v })),
@@ -37,9 +38,10 @@ function createRepoStub() {
     findOne: vi.fn(async () => null),
   };
   repo.manager = {
+    getRepository: (entity: unknown) => (entity === Shift && shiftRepo ? shiftRepo : repo),
     transaction: vi.fn(async (cb: any) =>
       cb({
-        getRepository: () => repo,
+        getRepository: (entity: unknown) => (entity === Shift && shiftRepo ? shiftRepo : repo),
         query: async () => [{ closed_at: null }], // assertYearOpen [69.3.05]
       }),
     ),
@@ -47,12 +49,23 @@ function createRepoStub() {
   return repo;
 }
 
-async function buildClassService(vocabulary: { shifts: string[]; versions: string[] }) {
-  const classRepo = createRepoStub();
+/** `shifts` = the tenant's Shift rows; `findOne` only matches the tenant + id it is asked for. */
+async function buildClassService(
+  vocabulary: { shifts?: string[]; versions: string[] },
+  shifts: { id: string; tenant_id: string; name: string }[] = [],
+) {
+  const shiftRepo: any = {
+    findOne: vi.fn(
+      async ({ where }: any) =>
+        shifts.find((x) => x.id === where.id && x.tenant_id === where.tenant_id) ?? null,
+    ),
+    find: vi.fn(async () => shifts.filter((x) => x.tenant_id === TENANT_ID)),
+  };
+  const classRepo = createRepoStub(shiftRepo);
   // `create` share-locks the academic year through the same stubbed repo: the year exists.
   classRepo.findOne = vi.fn(async () => ({ id: 'y1' }));
   const auditService = { record: vi.fn(async () => undefined) };
-  const vocab = vi.fn(async () => ({ groups: [], ...vocabulary }));
+  const vocab = vi.fn(async () => ({ groups: [], shifts: [], ...vocabulary }));
   const settingsReader = { organisationVocabulary: vocab, organisationVocabularyLocked: vocab };
 
   const moduleRef = await Test.createTestingModule({
@@ -96,72 +109,90 @@ async function buildSectionService(vocabulary: { groups: string[] }, existingSec
   return { service: moduleRef.get(SectionService), sectionRepo, settingsReader };
 }
 
+const MORNING = {
+  id: '11111111-1111-4111-8111-111111111111',
+  tenant_id: TENANT_ID,
+  name: 'Morning',
+};
+const OTHER_TENANT_SHIFT = {
+  id: '22222222-2222-4222-8222-222222222222',
+  tenant_id: 'tenant-2',
+  name: 'Day',
+};
+
 describe('ClassService.organisationVocabulary [33.4.1]', () => {
-  it('delegates straight to SchoolSettingsReader for the given tenant', async () => {
-    const { service, settingsReader } = await buildClassService({
-      shifts: ['Morning', 'Day'],
-      versions: ['Bangla'],
-    });
+  it('reads shift names from the Shift table, versions and groups from settings', async () => {
+    const { service, settingsReader } = await buildClassService(
+      { shifts: ['Stale'], versions: ['Bangla'] },
+      [MORNING, OTHER_TENANT_SHIFT],
+    );
     const result = await service.organisationVocabulary(TENANT_ID);
-    expect(result).toEqual({ groups: [], shifts: ['Morning', 'Day'], versions: ['Bangla'] });
+    // Only this tenant's shift; the stale settings list is ignored.
+    expect(result).toEqual({ groups: [], shifts: ['Morning'], versions: ['Bangla'] });
     expect(settingsReader.organisationVocabulary).toHaveBeenCalledWith(TENANT_ID);
   });
 });
 
-describe('ClassService shift/version vocabulary [33.2.1]', () => {
-  it('accepts a value present in the vocabulary', async () => {
-    const { service } = await buildClassService({ shifts: ['Morning', 'Day'], versions: [] });
+describe('ClassService shift_id [shift pointer]', () => {
+  it('create with a shift_id writes shift_id and derives the shift name', async () => {
+    const { service } = await buildClassService({ versions: [] }, [MORNING]);
 
     await expect(
-      service.create({ name: 'C', academic_year_id: 'y', shift: 'Morning' } as any, TENANT_ID),
-    ).resolves.toMatchObject({ shift: 'Morning' });
+      service.create({ name: 'C', academic_year_id: 'y', shift_id: MORNING.id } as any, TENANT_ID),
+    ).resolves.toMatchObject({ shift_id: MORNING.id, shift: 'Morning' });
   });
 
-  it('rejects a value not in the vocabulary', async () => {
-    const { service } = await buildClassService({ shifts: ['Morning', 'Day'], versions: [] });
+  it('create without a shift_id is allowed (only preset apply requires one)', async () => {
+    const { service } = await buildClassService({ versions: [] }, [MORNING]);
 
     await expect(
-      service.create({ name: 'C', academic_year_id: 'y', shift: 'Evening' } as any, TENANT_ID),
-    ).rejects.toThrow(BadRequestException);
+      service.create({ name: 'C', academic_year_id: 'y' } as any, TENANT_ID),
+    ).resolves.toMatchObject({ shift_id: null, shift: null });
   });
 
-  it('accepts null with an empty vocabulary', async () => {
-    const { service } = await buildClassService({ shifts: [], versions: [] });
+  it("rejects another tenant's shift with the fixed sentence, never echoing the id", async () => {
+    const { service } = await buildClassService({ versions: [] }, [OTHER_TENANT_SHIFT]);
 
-    await expect(
-      service.create({ name: 'C', academic_year_id: 'y', shift: null } as any, TENANT_ID),
-    ).resolves.toMatchObject({ shift: null });
+    const call = service.create(
+      { name: 'C', academic_year_id: 'y', shift_id: OTHER_TENANT_SHIFT.id } as any,
+      TENANT_ID,
+    );
+    await expect(call).rejects.toThrow(BadRequestException);
+    await expect(call).rejects.not.toThrow(OTHER_TENANT_SHIFT.id);
   });
 
-  it('accepts null with a populated vocabulary', async () => {
-    const { service } = await buildClassService({ shifts: ['Morning', 'Day'], versions: [] });
+  it('rejects an unknown shift_id on create and on update, before writing', async () => {
+    const { service, classRepo } = await buildClassService({ versions: [] }, [MORNING]);
+    classRepo.findOne = vi.fn(async () => ({ id: 'c1', tenant_id: TENANT_ID, shift: null }));
+    const unknown = '33333333-3333-4333-8333-333333333333';
 
-    await expect(
-      service.create({ name: 'C', academic_year_id: 'y', shift: null } as any, TENANT_ID),
-    ).resolves.toMatchObject({ shift: null });
-  });
-
-  it('rejects an out-of-vocabulary value on update, before writing', async () => {
-    const { service, classRepo } = await buildClassService({ shifts: ['Morning'], versions: [] });
-    classRepo.findOne = vi.fn(async () => ({ id: 'c1', tenant_id: TENANT_ID, shift: 'Morning' }));
-
-    await expect(service.update('c1', { shift: 'Evening' } as any, TENANT_ID)).rejects.toThrow(
+    await expect(service.update('c1', { shift_id: unknown } as any, TENANT_ID)).rejects.toThrow(
       BadRequestException,
     );
     expect(classRepo.update).not.toHaveBeenCalled();
   });
 
-  it(
-    'rejects a non-null value when the vocabulary is empty — an empty vocabulary means ' +
-      '"nothing configured yet", not "anything goes"',
-    async () => {
-      const { service } = await buildClassService({ shifts: [], versions: [] });
+  it('update sets shift_id and the derived name together', async () => {
+    const { service, classRepo } = await buildClassService({ versions: [] }, [MORNING]);
+    classRepo.findOne = vi.fn(async () => ({ id: 'c1', tenant_id: TENANT_ID, shift: null }));
 
-      await expect(
-        service.create({ name: 'C', academic_year_id: 'y', shift: 'Morning' } as any, TENANT_ID),
-      ).rejects.toThrow(BadRequestException);
-    },
-  );
+    await service.update('c1', { shift_id: MORNING.id } as any, TENANT_ID);
+    expect(classRepo.update).toHaveBeenCalledWith(
+      { id: 'c1', tenant_id: TENANT_ID },
+      expect.objectContaining({ shift_id: MORNING.id, shift: 'Morning' }),
+    );
+  });
+
+  it('update with shift_id null clears both columns', async () => {
+    const { service, classRepo } = await buildClassService({ versions: [] }, [MORNING]);
+    classRepo.findOne = vi.fn(async () => ({ id: 'c1', tenant_id: TENANT_ID, shift: 'Morning' }));
+
+    await service.update('c1', { shift_id: null } as any, TENANT_ID);
+    expect(classRepo.update).toHaveBeenCalledWith(
+      { id: 'c1', tenant_id: TENANT_ID },
+      expect.objectContaining({ shift_id: null, shift: null }),
+    );
+  });
 });
 
 describe('SectionService group vocabulary [33.2.1]', () => {

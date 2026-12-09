@@ -84,6 +84,13 @@ describe('Onboarding journey (server)', () => {
   });
 
   it('applying a curriculum preset flips structure', async () => {
+    // The preset's classes join a shift; with none the apply is refused.
+    await as(http().post('/api/v1/presets/apply'))
+      .send({ preset_id: 'bd/nctb', start_year: 2026, stages: ['PRIMARY'], versions: ['bangla'] })
+      .expect(409);
+    await as(http().post('/api/v1/routines/shifts'))
+      .send({ name: 'Morning', day_starts_at: '08:00', day_ends_at: '13:00', sequence: 1 })
+      .expect(201);
     await as(http().post('/api/v1/presets/apply'))
       .send({ preset_id: 'bd/nctb', start_year: 2026, stages: ['PRIMARY'], versions: ['bangla'] })
       .expect(201);

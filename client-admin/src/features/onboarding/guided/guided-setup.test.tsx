@@ -97,7 +97,30 @@ const NCTB = {
   stages: [{ key: 'PRIMARY', name: { en: 'Primary', bn: 'প্রাথমিক' } }],
 };
 
+const shift = (id: string, name: string, from = '08:00:00', to = '13:00:00') => ({
+  id,
+  name,
+  day_starts_at: from,
+  day_ends_at: to,
+  sequence: 1,
+});
+
+function mockShifts(list: object[], created = vi.fn()) {
+  server.use(
+    http.get('/api/v1/routines/shifts', () =>
+      HttpResponse.json({ data: list, total: list.length, page: 1, limit: 100, totalPages: 1 }),
+    ),
+    http.post('/api/v1/routines/shifts', async ({ request }) => {
+      created(await request.json());
+      return HttpResponse.json({ id: 'new-shift' }, { status: 201 });
+    }),
+  );
+}
+
 describe('CurriculumStep', () => {
+  // One shift exists unless a test says otherwise.
+  beforeEach(() => mockShifts([shift('sh-1', 'Morning')]));
+
   it('applies the chosen preset through POST /presets/apply', async () => {
     const body = vi.fn();
     server.use(
@@ -118,7 +141,72 @@ describe('CurriculumStep', () => {
     await userEvent.type(box, 'NCTB National Curriculum');
     await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
     await waitFor(() => expect(body).toHaveBeenCalled());
-    expect(body).toHaveBeenCalledWith(expect.objectContaining({ preset_id: 'bd/nctb' }));
+    // One shift: it is used without asking, and no default picker shows.
+    expect(body).toHaveBeenCalledWith(
+      expect.objectContaining({ preset_id: 'bd/nctb', shift_id: 'sh-1' }),
+    );
+    expect(screen.queryByLabelText('Default shift for these classes')).toBeNull();
+  });
+
+  it('with no shift, Choose and Skip are off until one is saved; existing shifts are never recreated', async () => {
+    const created = vi.fn();
+    mockShifts([], created);
+    server.use(
+      http.get('/api/v1/presets/status', () => HttpResponse.json({ state: 'AVAILABLE' })),
+      http.get('/api/v1/presets', () => HttpResponse.json([NCTB])),
+    );
+    renderAt(2);
+    expect(await screen.findByText('Add at least one shift to continue.')).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>('button', { name: 'Skip this step' }).disabled,
+    ).toBe(true);
+    // Preset flow: its first Next stays off while no shift exists.
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Choose' }))[0]!);
+    expect(
+      (screen.getAllByRole('button', { name: 'Next' })[0] as HTMLButtonElement).disabled,
+    ).toBe(true);
+    // Tick Morning (08:00-13:00 default) and save.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Morning' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
+    await waitFor(() =>
+      expect(created).toHaveBeenCalledWith({
+        name: 'Morning',
+        day_starts_at: '08:00',
+        day_ends_at: '13:00',
+        sequence: 1,
+      }),
+    );
+  });
+
+  it('shows existing shifts ticked, hides their suggestion, and 2+ shifts send the picked default', async () => {
+    const body = vi.fn();
+    mockShifts([shift('sh-1', 'Morning'), shift('sh-2', 'Evening', '15:00:00', '19:00:00')]);
+    server.use(
+      http.get('/api/v1/presets/status', () => HttpResponse.json({ state: 'AVAILABLE' })),
+      http.get('/api/v1/presets', () => HttpResponse.json([NCTB])),
+      http.post('/api/v1/presets/apply', async ({ request }) => {
+        body(await request.json());
+        return HttpResponse.json({ created: { classes: 5 } }, { status: 201 });
+      }),
+    );
+    renderAt(2);
+    await waitFor(() =>
+      expect(screen.getByRole('checkbox', { name: 'Morning' }).getAttribute('data-state')).toBe(
+        'checked',
+      ),
+    );
+    // Morning exists, so only one Morning row (the existing one) is offered.
+    expect(screen.getAllByRole('checkbox', { name: 'Morning' })).toHaveLength(1);
+    await userEvent.click(screen.getByLabelText('Default shift for these classes'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Evening' }));
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Choose' }))[0]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: 'Use this curriculum' }));
+    await userEvent.type(await screen.findByLabelText(/to confirm/), 'NCTB National Curriculum');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(body).toHaveBeenCalled());
+    expect(body).toHaveBeenCalledWith(expect.objectContaining({ shift_id: 'sh-2' }));
   });
 
   it('while the preset flow is open, the step offers a quiet skip, not a second Next', async () => {
@@ -152,6 +240,7 @@ describe('CurriculumStep', () => {
 });
 
 describe('CurriculumStep institution kind', () => {
+  beforeEach(() => mockShifts([shift('sh-1', 'Morning')]));
   const applied: { id: unknown; key: string | null }[] = [];
   const kindsApi = (apply?: () => Response) =>
     server.use(

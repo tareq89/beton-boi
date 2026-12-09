@@ -39,6 +39,7 @@ export interface ApplyPresetInput {
   start_year: number;
   stages: string[];
   versions?: string[];
+  shift_id?: string;
 }
 
 export interface ApplyPresetResult {
