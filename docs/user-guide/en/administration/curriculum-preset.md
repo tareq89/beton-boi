@@ -119,7 +119,7 @@ This page does not keep anything separately on a phone or computer, so there is 
 
 ---
 
-Every class a ready-made list creates goes into one shift. If the school has no shift yet, the list is not applied; add a shift first in **Academics → Routine setup**. With several shifts, pick which one the classes join.
+Every class a ready-made list creates goes into one shift. If the school has no shift yet, the list is not applied and the page shows a link to add one. On this page the classes join the first shift; to pick a different shift, use the setup wizard's **Classes and subjects** step, which has a **Default shift for these classes** picker.
 
 ## Other situations <a href="#other" id="other"></a>
 

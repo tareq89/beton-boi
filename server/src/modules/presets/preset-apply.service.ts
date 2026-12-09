@@ -108,6 +108,7 @@ export class PresetApplyService {
     await this.dataSource.transaction(async (manager) => {
       await this.assertFresh(manager, tenantId);
       await assertCertificateNamesFree(manager, tenantId, pack);
+      await this.pickShift(manager, tenantId, dto.shift_id); // refuse before any upload
     });
     // Storage round-trips stay outside the transaction (no I/O under the school row lock).
     const artwork = await uploadCertificateArtwork(pack, tenantId, this.storage);
@@ -170,6 +171,7 @@ export class PresetApplyService {
     const shifts = await manager.getRepository(Shift).find({
       where: { tenant_id: tenantId, deleted_at: IsNull() },
       order: { sequence: 'ASC' },
+      lock: { mode: 'pessimistic_read' }, // a concurrent rename waits until this apply commits
     });
     if (shifts.length === 0) throw presetNeedsShift();
     // ponytail: omitted id takes the first shift; the wizard always sends one.

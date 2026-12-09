@@ -38,6 +38,8 @@
     "typeLabel": "Type “{{name}}” to confirm",
     "apply": "Apply",
     "cancel": "Cancel",
+    "needsShift": "This school has no shift yet, so the curriculum cannot be applied.",
+    "needsShiftLink": "Add a shift first",
     "error": "Could not apply the curriculum. Please try again."
   },
   "preview": {

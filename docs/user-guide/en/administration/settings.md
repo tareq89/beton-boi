@@ -173,7 +173,7 @@ Holidays and events are added on the [**Calendar**](../people/calendar.md) page.
 
 <img src="img/settings-school.png" alt="School category; 1 · School profile and logo 2 · Shift, version & group 3 · Language, numbers and dates, Advanced settings closed 4 · Calendar; admin">
 
-The **Shift, version & group** card no longer lists shifts. It shows a pointer to **Academics → Routine setup**, where shifts are now added and renamed. Renaming a shift also renames it on its classes.
+The **Shift, version & group** card no longer lists shifts. It shows a pointer to **Academics → Routine setup**, where shifts are now added and renamed. Renaming a shift also renames it on the classes linked to it.
 
 #### Conduct lines on the report card <a href="#task-conduct" id="task-conduct"></a>
 

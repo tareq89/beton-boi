@@ -126,7 +126,7 @@ This work does not run without internet. So there is no **Saved on this device**
 
 ---
 
-A class's shift comes from the school's shift list. Renaming a shift renames it on every class that uses it, so the class and section pickers stay in step.
+A class's shift comes from the school's shift list. Renaming a shift renames it on every class linked to it, so the class and section pickers stay in step.
 
 ## Other situations <a href="#other" id="other"></a>
 

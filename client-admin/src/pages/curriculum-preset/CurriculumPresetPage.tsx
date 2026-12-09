@@ -8,6 +8,7 @@ import { Card, ErrorState, Skeleton } from '@biddaloy/ui/components';
 import { useTranslation } from '@biddaloy/ui/i18n';
 import { PageContainer, PageHeader, useWizardShellStep, WizardShell } from '@biddaloy/ui/shells';
 import { Info } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import * as React from 'react';
 
 import { AppliedSummary } from './AppliedSummary';
@@ -85,6 +86,7 @@ export function CurriculumPresetForm({
     setPreviewId(id);
   };
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [needsShift, setNeedsShift] = React.useState(false);
   const [result, setResult] = React.useState<ApplyPresetResult | null>(null);
 
   const selected = list.data?.find((p) => p.id === selectedId) ?? null;
@@ -114,13 +116,17 @@ export function CurriculumPresetForm({
       },
       {
         onSuccess: (data) => {
+          setNeedsShift(false);
           setResult(data);
           setConfirmOpen(false);
         },
         // 409 PRESET_NOT_FRESH: status is re-fetched (hook's onSettled) and
         // turns CUSTOM, which renders BlockedState — nothing to show here.
         onError: (error) => {
-          if (error instanceof ApiError && error.statusCode === 409) setConfirmOpen(false);
+          if (error instanceof ApiError && error.statusCode === 409) {
+            setNeedsShift(error.details?.code === 'PRESET_NEEDS_SHIFT');
+            setConfirmOpen(false);
+          }
         },
       },
     );
@@ -263,6 +269,14 @@ export function CurriculumPresetForm({
         onClose={() => setPreviewId(null)}
         returnFocusTo={previewOpenerRef}
       />
+      {needsShift && (
+        <p role="alert" className="text-sm text-destructive">
+          {t('needsShift')}{' '}
+          <Link to="/routines/setup" className="font-medium underline">
+            {t('needsShiftLink')}
+          </Link>
+        </p>
+      )}
       <ConfirmApplyDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}

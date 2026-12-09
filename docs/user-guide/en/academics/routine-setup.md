@@ -78,7 +78,7 @@ This page has three tabs: **Shifts and periods**, **Rooms** and **Routine rules*
 
 ---
 
-Renaming a shift also renames it on every class that uses it. A shift name can be up to 50 characters.
+Renaming a shift also renames it on every class linked to it. A class imported from a workbook with only a shift name is not linked, so its shift name does not change; open the class and pick the shift to link it. A shift name can be up to 50 characters.
 
 ## Add a shift <a href="#task-main" id="task-main"></a>
 

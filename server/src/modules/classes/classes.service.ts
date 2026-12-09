@@ -128,7 +128,11 @@ export class ClassService {
     if (!shiftId) return null;
     const shift = await manager
       .getRepository(Shift)
-      .findOne({ where: { id: shiftId, tenant_id: tenantId, deleted_at: IsNull() } });
+      .findOne({
+        where: { id: shiftId, tenant_id: tenantId, deleted_at: IsNull() },
+        // Shared lock until the class write commits: a concurrent rename waits (it takes FOR UPDATE).
+        lock: { mode: 'pessimistic_read' },
+      });
     if (!shift) throw shiftNotFound();
     return shift;
   }

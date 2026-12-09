@@ -4,7 +4,7 @@ import { apiClient } from '../api/client';
 import type { components } from '../api/schema';
 
 import type { ClassSectionWithCount } from './classes';
-import { classesQueryOptions } from './classes';
+import { classesQueryOptions, classKeys } from './classes';
 import { createEntityKeys } from './query-keys';
 import { shouldRetryQuery } from './retry';
 
@@ -75,6 +75,8 @@ export function useCreateShift() {
     // a retry resends a non-idempotent create and risks a duplicate.
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
     },
   });
 }
@@ -88,6 +90,8 @@ export function useUpdateShift(id: string) {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
     },
   });
 }
@@ -100,6 +104,8 @@ export function useDeleteShift() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: shiftKeys.lists() });
+      // The class form reads shifts from the class vocabulary.
+      void queryClient.invalidateQueries({ queryKey: classKeys.all });
     },
   });
 }
