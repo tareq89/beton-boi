@@ -75,7 +75,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6",
     "axios-mock-adapter": "^2.1.0",
-    "eslint-plugin-storybook": "^10",
+    "eslint-plugin-storybook": "^11",
     "fake-indexeddb": "^6.2.8",
     "msw": "^3",
     "msw-storybook-addon": "^3.0.3",
