@@ -269,7 +269,7 @@ services:
   # In memory on purpose (D12): the demo rebuild restarts it, which empties the inbox.
   mailpit:
     logging: *logging
-    image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     profiles: [sink]
     restart: unless-stopped
     environment:
@@ -353,7 +353,7 @@ services:
     logging: *logging
     # SeaweedFS `mini` = master + volume + filer + S3 gateway in one process. It creates
     # S3_BUCKET on boot if missing. Keep the tag pinned.
-    image: chrislusf/seaweedfs:4.55@sha256:7ca46aeae2f223b37e5d91593c17ab37738eec6df6ab69b48a0487f7643342b9
+    image: chrislusf/seaweedfs:4.56@sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d
     restart: unless-stopped
     command: ['mini', '-dir=/data', '-webdav=false', '-admin.ui=false']
     environment:
